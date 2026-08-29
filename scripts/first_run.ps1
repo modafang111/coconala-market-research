@@ -185,9 +185,9 @@ foreach ($rel in @("logs", "data\processed", "data\raw", "reports")) {
     New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir $rel) | Out-Null
 }
 
-Write-Info "Registering daily task CoconalaMarketResearch at 07:00"
+Write-Info "Registering daily task CoconalaMarketResearch at 02:00"
 $runner = Join-Path $TargetDir "run_daily.bat"
-& schtasks.exe /create /tn "CoconalaMarketResearch" /tr "`"$runner`"" /sc daily /st 07:00 /rl LIMITED /f
+& schtasks.exe /create /tn "CoconalaMarketResearch" /tr "`"$runner`"" /sc daily /st 02:00 /rl LIMITED /f
 if ($LASTEXITCODE -ne 0) {
     Write-Warn "Task registration failed. You can run scheduler_register.bat later."
 }

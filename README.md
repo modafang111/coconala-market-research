@@ -190,16 +190,9 @@ Set-Location C:\Dev\coconala-market-research
 
 終わったら `C:\Dev\coconala-market-research\reports` の最新 HTML を開いてください。
 
-毎日7時のタスクでも公開ページを取りたい場合は `.env` で次を変更します。
+毎日 2:00（業務時間外）にタスク `CoconalaMarketResearch` が公開ページを取ります。上限は 1ページ・20件、間隔は 5秒以上です。
 
-```
-ALLOW_LIVE_FETCH=true
-FETCH_PRODUCT_DETAILS=true
-MAX_PAGES_PER_KEYWORD=1
-MAX_ITEMS_PER_RUN=20
-```
-
-```bat
+## 手動実行方法
 python main.py
 python main.py --mode once
 python main.py --mode sample
@@ -211,7 +204,7 @@ python main.py --live
 python main.py --live --fetch-details --keywords "WordPress" --max-pages 1 --max-items 10
 ```
 
-`--mode daily` はプロセスを常駐させ、`.env` の `DAILY_RUN_AT`（初期 07:00）に実行します。Windows ではタスク スケジューラ（下記）を推奨します。
+`--mode daily` はプロセスを常駐させ、`.env` の `DAILY_RUN_AT`（初期 02:00）に実行します。Windows ではタスク スケジューラ（下記）を推奨します。
 
 ライブ取得を有効にする前に、robots.txt と利用規約を再確認し、間隔と上限を広げすぎないでください。
 
@@ -224,7 +217,7 @@ python main.py --live --fetch-details --keywords "WordPress" --max-pages 1 --max
 scheduler_register.bat
 ```
 
-登録されるタスク名は `CoconalaMarketResearch` です。毎日 1 回、`run_daily.bat` が `python main.py --mode once` を実行し、ログを `logs` に残します。
+登録されるタスク名は `CoconalaMarketResearch` です。毎日 2:00 に `run_daily.bat` が公開ページを取得し、ログを `logs` に残します。
 
 確認:
 

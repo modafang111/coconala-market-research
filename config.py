@@ -76,7 +76,7 @@ class Settings:
     request_interval_seconds: float = MIN_REQUEST_INTERVAL_SECONDS
     max_pages_per_keyword: int = 3
     max_items_per_run: int = 40
-    daily_run_at: str = "07:00"
+    daily_run_at: str = "02:00"
     request_timeout_seconds: int = 20
     user_agent: str = (
         "CoconalaMarketResearch/1.0 "
@@ -145,7 +145,7 @@ def load_settings() -> Settings:
         ),
         max_pages_per_keyword=_as_int(os.getenv("MAX_PAGES_PER_KEYWORD"), 3),
         max_items_per_run=_as_int(os.getenv("MAX_ITEMS_PER_RUN"), 40),
-        daily_run_at=os.getenv("DAILY_RUN_AT", "07:00").strip() or "07:00",
+        daily_run_at=os.getenv("DAILY_RUN_AT", "02:00").strip() or "02:00",
         request_timeout_seconds=_as_int(os.getenv("REQUEST_TIMEOUT_SECONDS"), 20),
         user_agent=os.getenv(
             "USER_AGENT",
