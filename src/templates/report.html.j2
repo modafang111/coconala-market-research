@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ココナラ市場調査レポート {{ analysis.fetched_at }}</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: "Segoe UI", "Hiragino Sans", sans-serif; margin: 24px; color: #222; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; vertical-align: top; }
+    th { background: #f5f5f5; text-align: left; }
+    .meta { background: #f8fafc; padding: 12px 16px; border-radius: 8px; }
+    .muted { color: #666; font-size: 0.85rem; }
+    a { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <h1>ココナラ市場調査レポート</h1>
+  <div class="meta">
+    <div>実行日時: {{ analysis.fetched_at }}</div>
+    <div>データソース: {{ source }}</div>
+    <div>取得件数: {{ analysis.fetched_count }} / 新規: {{ analysis.new_product_count }} / スキップ: {{ skip_count }}</div>
+    <div>アクセス間隔: {{ interval }}秒 / キーワードあたり最大 {{ max_pages }}ページ / 実行あたり最大 {{ max_items }}件</div>
+    <div>ライブ取得: {{ "ON" if live_fetch else "OFF（サンプルHTML）" }}</div>
+    <div class="muted">CSV: {{ csv_path }}</div>
+    <div class="muted">SQLite: {{ db_path }}</div>
+    <div class="muted">ログ: {{ log_path }}</div>
+  </div>
+
+  <h2>注目商品トップ10</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>スコア</th><th>タイトル</th><th>価格</th><th>評価</th><th>レビュー</th><th>お気に入り</th><th>販売実績</th><th>キーワード</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in analysis.top_scored %}
+      <tr>
+        <td>{{ "%.1f"|format(row.score) }}</td>
+        <td><a href="{{ row.product_url }}">{{ row.title or "(無題)" }}</a></td>
+        <td>{{ row.price if row.price is not none else "-" }}</td>
+        <td>{{ row.rating if row.rating is not none else "-" }}</td>
+        <td>{{ row.review_count if row.review_count is not none else "-" }}</td>
+        <td>{{ row.favorite_count if row.favorite_count is not none else "-" }}</td>
+        <td>{{ row.sales_count if row.sales_count is not none else "-" }}</td>
+        <td>{{ row.keyword or "-" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">データなし</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>レビュー件数が多い商品</h2>
+  <table>
+    <thead><tr><th>レビュー</th><th>タイトル</th><th>評価</th><th>価格</th></tr></thead>
+    <tbody>
+      {% for row in analysis.high_review_items[:10] %}
+      <tr>
+        <td>{{ row.review_count }}</td>
+        <td><a href="{{ row.product_url }}">{{ row.title or "(無題)" }}</a></td>
+        <td>{{ row.rating if row.rating is not none else "-" }}</td>
+        <td>{{ row.price if row.price is not none else "-" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">データなし</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>前回との差分</h2>
+  <p>新規 {{ analysis.new_product_count }} / レビュー増 {{ analysis.review_increased|length }} / 価格変更 {{ analysis.price_changed|length }} / 検索順位上昇 {{ analysis.search_rank_improved|length }} / ランキング変動 {{ analysis.ranking_changed|length }}</p>
+
+  <h3>新規検出商品</h3>
+  <ul>
+    {% for row in analysis.new_products[:15] %}
+    <li><a href="{{ row.product_url }}">{{ row.title or "(無題)" }}</a></li>
+    {% else %}
+    <li>該当なし</li>
+    {% endfor %}
+  </ul>
+
+  <h3>レビュー件数が増えた商品</h3>
+  <ul>
+    {% for row in analysis.review_increased[:15] %}
+    <li>{{ row.title or "(無題)" }}（+{{ row.review_delta }}）</li>
+    {% else %}
+    <li>該当なし</li>
+    {% endfor %}
+  </ul>
+
+  <h3>価格変更があった商品</h3>
+  <ul>
+    {% for row in analysis.price_changed[:15] %}
+    <li>{{ row.title or "(無題)" }}（Δ{{ row.price_delta }}円）</li>
+    {% else %}
+    <li>該当なし</li>
+    {% endfor %}
+  </ul>
+
+  <h2>カテゴリ別件数</h2>
+  <ul>
+    {% for name, count in analysis.category_counts %}
+    <li>{{ name }}: {{ count }}</li>
+    {% else %}
+    <li>データなし</li>
+    {% endfor %}
+  </ul>
+
+  <h2>キーワード別件数</h2>
+  <ul>
+    {% for name, count in analysis.keyword_counts %}
+    <li>{{ name }}: {{ count }}</li>
+    {% else %}
+    <li>データなし</li>
+    {% endfor %}
+  </ul>
+
+  <h2>価格帯別件数</h2>
+  <ul>
+    {% for name, count in analysis.price_band_counts %}
+    <li>{{ name }}: {{ count }}</li>
+    {% else %}
+    <li>データなし</li>
+    {% endfor %}
+  </ul>
+
+  <p class="muted">公開ページ上の情報だけを対象にしています。ログインが必要な画面、購入者情報、メッセージは取得しません。CAPTCHA回避やbot検知回避は実装していません。</p>
+</body>
+</html>
