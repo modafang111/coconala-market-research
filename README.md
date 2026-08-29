@@ -5,7 +5,7 @@
 自分の出品商品のアクセス解析ではありません。管理画面、トークルーム、購入者情報、非公開情報は扱いません。
 
 - リポジトリ: `coconala-market-research`
-- 想定配置: `C:\M\Dev\coconala-market-research`
+- 想定配置: `C:\Dev\coconala-market-research`
 - 対象サイト: [https://coconala.com/](https://coconala.com/)
 - Python: 3.11 以上 / Windows 10 または 11
 
@@ -80,7 +80,7 @@
 
 ## セットアップ手順
 
-仮想環境 `.venv` は Git に含めません。ローカルに `C:\M\Dev\coconala-market-research` がまだ無い場合は、**`first_run.bat` だけ**用意してダブルクリックしてください。フォルダ作成、プログラム取得、仮想環境、初回実行までまとめて行います。
+仮想環境 `.venv` は Git に含めません。ローカルに `C:\Dev\coconala-market-research` がまだ無い場合は、**`first_run.bat` だけ**用意してダブルクリックしてください。フォルダ作成、プログラム取得、仮想環境、初回実行までまとめて行います。
 
 ### Windows（フォルダがまだ無いとき）
 
@@ -105,7 +105,7 @@ Write-Host "started first_run.bat"
 
 `first_run.bat` がやること:
 
-1. `C:\M\Dev\coconala-market-research` を作る
+1. `C:\Dev\coconala-market-research` を作る
 2. GitHub からプログラム一式を取得する（Git が無ければ ZIP）
 3. `.venv` を作ってパッケージを入れる
 4. `.env` が無ければ作る
@@ -117,16 +117,16 @@ Write-Host "started first_run.bat"
 
 完了後の出力先:
 
-- CSV: `C:\M\Dev\coconala-market-research\data\processed`
-- SQLite: `C:\M\Dev\coconala-market-research\data\processed\coconala.sqlite3`
-- HTML: `C:\M\Dev\coconala-market-research\reports`
+- CSV: `C:\Dev\coconala-market-research\data\processed`
+- SQLite: `C:\Dev\coconala-market-research\data\processed\coconala.sqlite3`
+- HTML: `C:\Dev\coconala-market-research\reports`
 
 2 回目以降は、デスクトップの `ココナラ市場調査_今すぐ実行.bat` を使います。
 
 ### Windows（すでにフォルダがあるとき）
 
 ```bat
-cd /d C:\M\Dev\coconala-market-research
+cd /d C:\Dev\coconala-market-research
 setup.bat
 run.bat
 ```
@@ -140,7 +140,7 @@ run.bat
 手動で同じことをする場合:
 
 ```bat
-cd /d C:\M\Dev\coconala-market-research
+cd /d C:\Dev\coconala-market-research
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt

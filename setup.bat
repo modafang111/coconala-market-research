@@ -3,7 +3,7 @@ setlocal EnableExtensions
 REM ============================================================
 REM 仮想環境セットアップ（プログラムフォルダが既にあるとき）
 REM フォルダ自体がまだ無い場合は first_run.bat を使ってください。
-REM 想定配置: C:\M\Dev\coconala-market-research
+REM 想定配置: C:\Dev\coconala-market-research
 REM ============================================================
 
 cd /d "%~dp0" || exit /b 1

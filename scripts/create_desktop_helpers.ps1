@@ -2,9 +2,19 @@
 # Encoding: UTF-8
 
 $ErrorActionPreference = "Stop"
-$target = "C:\M\Dev\coconala-market-research"
-$desktop = [Environment]::GetFolderPath("Desktop")
-if ([string]::IsNullOrWhiteSpace($desktop) -or -not (Test-Path $desktop)) {
+$target = "C:\Dev\coconala-market-research"
+$desktops = New-Object System.Collections.Generic.List[string]
+$known = [Environment]::GetFolderPath("Desktop")
+if ($known) { [void]$desktops.Add($known) }
+foreach ($candidate in @(
+        (Join-Path $env:USERPROFILE "Desktop"),
+        (Join-Path $env:USERPROFILE "OneDrive\Desktop")
+    )) {
+    if ((Test-Path $candidate) -and -not $desktops.Contains($candidate)) {
+        [void]$desktops.Add($candidate)
+    }
+}
+if ($desktops.Count -eq 0) {
     throw "デスクトップフォルダが見つかりません。"
 }
 
@@ -36,10 +46,12 @@ explorer "$target"
 "@
 }
 
-foreach ($name in $files.Keys) {
-    $path = Join-Path $desktop $name
-    Set-Content -Path $path -Value $files[$name] -Encoding Default
-    Write-Host "[INFO] created $path"
+foreach ($desktop in $desktops) {
+    foreach ($name in $files.Keys) {
+        $path = Join-Path $desktop $name
+        Set-Content -Path $path -Value $files[$name] -Encoding Default
+        Write-Host "[INFO] created $path"
+    }
 }
 
-Write-Host "[INFO] desktop helpers ready: $desktop"
+Write-Host "[INFO] desktop helpers ready"

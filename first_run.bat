@@ -10,7 +10,7 @@ REM   1. この first_run.bat をデスクトップなど任意の場所に保�
 REM   2. ダブルクリックする
 REM
 REM この bat がやること:
-REM   - C:\M\Dev を作る
+REM   - C:\Dev を作る
 REM   - GitHub から coconala-market-research を取得する
 REM   - 仮想環境 .venv を作る
 REM   - 依存パッケージを入れる
@@ -24,7 +24,7 @@ REM   - Python 3.11 以上
 REM   - Git（無い場合は ZIP ダウンロードに切り替え）
 REM ============================================================
 
-set "TARGET_DIR=C:\M\Dev\coconala-market-research"
+set "TARGET_DIR=C:\Dev\coconala-market-research"
 set "REPO_URL=https://github.com/modafang111/coconala-market-research.git"
 set "BRANCH_MAIN=main"
 set "BRANCH_FALLBACK=cursor/coconala-market-research-mvp-8bd2"
@@ -182,10 +182,10 @@ if exist "%TARGET_DIR%\main.py" (
   exit /b 0
 )
 
-if not exist "C:\M\Dev" (
-  mkdir "C:\M\Dev"
+if not exist "C:\Dev" (
+  mkdir "C:\Dev"
   if errorlevel 1 (
-    echo [ERROR] C:\M\Dev を作成できませんでした。
+    echo [ERROR] C:\Dev を作成できませんでした。
     exit /b 1
   )
 )
@@ -239,12 +239,12 @@ exit /b 0
 echo [INFO] GitHub ZIP をダウンロードします
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop';" ^
-  "$target='C:\M\Dev\coconala-market-research';" ^
+  "$target='C:\Dev\coconala-market-research';" ^
   "$urls=@(" ^
   "'https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip'," ^
   "'https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip'" ^
   ");" ^
-  "New-Item -ItemType Directory -Force -Path 'C:\M\Dev' | Out-Null;" ^
+  "New-Item -ItemType Directory -Force -Path 'C:\Dev' | Out-Null;" ^
   "$zip=Join-Path $env:TEMP 'coconala-market-research.zip';" ^
   "$extract=Join-Path $env:TEMP 'coconala-market-research-extract';" ^
   "$ok=$false;" ^

@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 REM ============================================================
 REM 日次実行ラッパー
-REM 想定配置: C:\M\Dev\coconala-market-research
+REM 想定配置: C:\Dev\coconala-market-research
 REM この bat があるフォルダへ移動して実行します。
 REM ============================================================
 

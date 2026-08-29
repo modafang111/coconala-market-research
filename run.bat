@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 REM 手動実行。先に setup.bat を一度実行してください。
-REM 想定配置: C:\M\Dev\coconala-market-research
+REM 想定配置: C:\Dev\coconala-market-research
 
 cd /d "%~dp0" || exit /b 1
 
