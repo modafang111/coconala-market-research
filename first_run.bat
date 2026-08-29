@@ -1,4 +1,6 @@
 @echo off
+echo first_run.bat started
+echo.
 setlocal EnableExtensions EnableDelayedExpansion
 REM ============================================================
 REM 初回実行（フォルダがなくても使える）
