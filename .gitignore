@@ -1,0 +1,40 @@
+# Environment and secrets
+.env
+.env.local
+*.pem
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Playwright
+.playwright/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Runtime outputs
+*.db
+*.sqlite
+*.sqlite3
+logs/*.log
+logs/*.txt
+data/processed/*
+data/raw/*
+reports/*
+!data/processed/.gitkeep
+!data/raw/.gitkeep
+!reports/.gitkeep
+!logs/.gitkeep
