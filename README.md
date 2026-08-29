@@ -80,9 +80,38 @@
 
 ## セットアップ手順
 
-仮想環境 `.venv` は Git に含めません。Windows でもエージェント上でも、配置先で一度作ってから実行します。
+仮想環境 `.venv` は Git に含めません。ローカルに `C:\M\Dev\coconala-market-research` がまだ無い場合は、**`first_run.bat` だけ**用意してダブルクリックしてください。フォルダ作成、プログラム取得、仮想環境、初回実行までまとめて行います。
 
-### Windows（推奨）
+### Windows（フォルダがまだ無いとき）
+
+1. Python 3.11 以上をインストールする（インストーラで PATH に追加する）
+2. `first_run.bat` をデスクトップなど任意の場所に保存する
+3. ダブルクリックする
+
+bat の入手例（PowerShell）:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -OutFile "$env:USERPROFILE\Desktop\first_run.bat" `
+  "https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/coconala-market-research-mvp-8bd2/first_run.bat"
+```
+
+`first_run.bat` がやること:
+
+1. `C:\M\Dev\coconala-market-research` を作る
+2. GitHub からプログラム一式を取得する（Git が無ければ ZIP）
+3. `.venv` を作ってパッケージを入れる
+4. `.env` が無ければ作る
+5. `python main.py --mode once` を 1 回実行する
+
+完了後の出力先:
+
+- CSV: `C:\M\Dev\coconala-market-research\data\processed`
+- SQLite: `C:\M\Dev\coconala-market-research\data\processed\coconala.sqlite3`
+- HTML: `C:\M\Dev\coconala-market-research\reports`
+
+2 回目以降は `C:\M\Dev\coconala-market-research\run.bat` を使います。
+
+### Windows（すでにフォルダがあるとき）
 
 ```bat
 cd /d C:\M\Dev\coconala-market-research
@@ -162,8 +191,7 @@ python main.py --live --fetch-details --keywords "WordPress" --max-pages 1 --max
 
 ## タスクスケジューラー登録方法
 
-1. `.env` と仮想環境のセットアップを済ませる。
-2. 先に `setup.bat` で仮想環境を作る。
+1. 先に `first_run.bat`（または `setup.bat`）でプログラムと仮想環境を用意する。
 3. 実行時刻を変える場合は `scheduler_register.bat` の `START_TIME` を直す（初期 07:00）。
 4. `scheduler_register.bat` を実行する。 bat は置いてあるフォルダ基準で動きます。
 
@@ -228,11 +256,14 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 
 | 症状 | 確認すること |
 | --- | --- |
+| フォルダが無い | デスクトップの `first_run.bat` をダブルクリックする |
+| Python が見つからない | Python 3.11 以上を入れ、PATH に追加する。ターミナルを開き直してから再実行 |
+| Git が無い | `first_run.bat` は ZIP 取得に切り替えます。それでも失敗するなら Git を入れて再実行 |
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |
 | ライブなのに 0 件 | `logs` と `skip_logs`。robots.txt 失敗、HTTP エラー、構造変更の可能性 |
 | CAPTCHA / ブロック | 突破しません。間隔を広げ、回数を減らし、時間を空ける |
 | メールが来ない | `SMTP_HOST` などが空、または認証エラー。`reports/last_notification_*.txt` を確認 |
-| タスクが動かない | `PROJECT_DIR`、Python パス、`logs\run_daily_*.log` |
+| タスクが動かない | 先に `first_run.bat` または `setup.bat` を済ませる。`logs\run_daily_*.log` を見る |
 | 文字化け | CSV は UTF-8 BOM 付き。Excel で開いてください |
 | Playwright エラー | 初期構成では不要。使う場合のみ `pip install playwright` と `playwright install chromium` |
 
