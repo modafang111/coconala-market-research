@@ -80,7 +80,23 @@
 
 ## セットアップ手順
 
-PowerShell またはコマンドプロンプト:
+仮想環境 `.venv` は Git に含めません。Windows でもエージェント上でも、配置先で一度作ってから実行します。
+
+### Windows（推奨）
+
+```bat
+cd /d C:\M\Dev\coconala-market-research
+setup.bat
+run.bat
+```
+
+`setup.bat` がやること:
+
+1. `.venv` を作成する
+2. `requirements.txt` をインストールする
+3. `.env` が無ければ `.env.example` から作る
+
+手動で同じことをする場合:
 
 ```bat
 cd /d C:\M\Dev\coconala-market-research
@@ -88,18 +104,22 @@ python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
 copy .env.example .env
-```
-
-`.env` を編集します。最初の動作確認はライブ取得オフのままで問題ありません。
-
-```bat
 python main.py --mode once
 ```
 
 テスト:
 
 ```bat
+.venv\Scripts\activate
 python -m pytest -q
+```
+
+### エージェント / Linux
+
+```bash
+chmod +x setup.sh
+./setup.sh
+.venv/bin/python main.py --mode once
 ```
 
 ## .env の設定方法
@@ -143,9 +163,9 @@ python main.py --live --fetch-details --keywords "WordPress" --max-pages 1 --max
 ## タスクスケジューラー登録方法
 
 1. `.env` と仮想環境のセットアップを済ませる。
-2. 配置が `C:\M\Dev\coconala-market-research` でない場合は、`run_daily.bat` と `scheduler_register.bat` の `PROJECT_DIR` を直す。
+2. 先に `setup.bat` で仮想環境を作る。
 3. 実行時刻を変える場合は `scheduler_register.bat` の `START_TIME` を直す（初期 07:00）。
-4. `scheduler_register.bat` を実行する。
+4. `scheduler_register.bat` を実行する。 bat は置いてあるフォルダ基準で動きます。
 
 ```bat
 scheduler_register.bat

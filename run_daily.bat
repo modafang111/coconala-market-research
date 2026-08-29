@@ -2,15 +2,11 @@
 setlocal EnableExtensions
 REM ============================================================
 REM 日次実行ラッパー
-REM 配置場所の初期値は C:\M\Dev\coconala-market-research です。
-REM 別フォルダに置いた場合は PROJECT_DIR を書き換えてください。
+REM 想定配置: C:\M\Dev\coconala-market-research
+REM この bat があるフォルダへ移動して実行します。
 REM ============================================================
 
-set "PROJECT_DIR=C:\M\Dev\coconala-market-research"
-cd /d "%PROJECT_DIR%" || (
-  echo [ERROR] Project directory not found: %PROJECT_DIR%
-  exit /b 1
-)
+cd /d "%~dp0" || exit /b 1
 
 if not exist "logs" mkdir "logs"
 
@@ -18,6 +14,10 @@ if exist ".venv\Scripts\activate.bat" (
   call ".venv\Scripts\activate.bat"
 ) else if exist "venv\Scripts\activate.bat" (
   call "venv\Scripts\activate.bat"
+) else (
+  echo [ERROR] 仮想環境がありません。先に setup.bat を実行してください. >> "logs\run_daily_missing_venv.log"
+  echo [ERROR] 仮想環境がありません。先に setup.bat を実行してください.
+  exit /b 1
 )
 
 for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "TS=%%i"

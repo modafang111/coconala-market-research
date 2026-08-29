@@ -19,12 +19,11 @@ REM ============================================================
 
 set "TASK_NAME=CoconalaMarketResearch"
 set "START_TIME=07:00"
-set "PROJECT_DIR=C:\M\Dev\coconala-market-research"
-set "RUNNER=%PROJECT_DIR%\run_daily.bat"
+set "RUNNER=%~dp0run_daily.bat"
 
 if not exist "%RUNNER%" (
   echo [ERROR] run_daily.bat が見つかりません: %RUNNER%
-  echo PROJECT_DIR を実際の配置場所に合わせてください。
+  echo scheduler_register.bat と同じフォルダに run_daily.bat があるか確認してください。
   exit /b 1
 )
 
