@@ -14,6 +14,8 @@ REM   - 仮想環境 .venv を作る
 REM   - 依存パッケージを入れる
 REM   - .env が無ければ作る
 REM   - python main.py --mode once を 1 回実行する
+REM   - 毎日7時のタスクを登録する
+REM   - デスクトップに実行・レポート・設定用のファイルを作る
 REM
 REM 必要ソフト:
 REM   - Python 3.11 以上
@@ -99,6 +101,20 @@ if not exist "data\processed" mkdir "data\processed"
 if not exist "reports" mkdir "reports"
 
 echo.
+echo [INFO] 毎日7時のタスクを登録します...
+call "%TARGET_DIR%\scheduler_register.bat"
+if errorlevel 1 (
+  echo [WARN] タスク登録に失敗しました。後で scheduler_register.bat を実行できます。
+)
+
+echo.
+echo [INFO] デスクトップに実行用ファイルを作ります...
+call :CREATE_DESKTOP_HELPERS
+if errorlevel 1 (
+  echo [WARN] デスクトップへのファイル作成に失敗しました。プログラム本体は %TARGET_DIR% にあります。
+)
+
+echo.
 echo [INFO] 初回実行: python main.py --mode once
 echo.
 python main.py --mode once
@@ -117,10 +133,13 @@ echo  SQLite:  %TARGET_DIR%\data\processed\coconala.sqlite3
 echo  HTML:    %TARGET_DIR%\reports
 echo  ログ:    %TARGET_DIR%\logs
 echo.
-echo  次回からは次で実行できます:
-echo    %TARGET_DIR%\run.bat
-echo  毎日7時の定期実行は:
-echo    %TARGET_DIR%\scheduler_register.bat
+echo  デスクトップに次のファイルも作りました。次回はそちらをダブルクリックしてください。
+echo    ココナラ市場調査_今すぐ実行.bat
+echo    ココナラ市場調査_レポート.bat
+echo    ココナラ市場調査_CSV.bat
+echo    ココナラ市場調査_設定.bat
+echo    ココナラ市場調査_フォルダ.bat
+echo  毎日7時の定期実行タスク名: CoconalaMarketResearch
 echo ============================================
 echo.
 pause
@@ -243,4 +262,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  } catch { Write-Host ('[WARN] ' + $_.Exception.Message) }" ^
   "}" ^
   "if(-not $ok){ throw 'ZIP からの取得に失敗しました' }"
+exit /b %ERRORLEVEL%
+
+
+:CREATE_DESKTOP_HELPERS
+set "HELPER_PS1=%TARGET_DIR%\scripts\create_desktop_helpers.ps1"
+if not exist "%HELPER_PS1%" (
+  echo [WARN] %HELPER_PS1% がありません。
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HELPER_PS1%"
 exit /b %ERRORLEVEL%

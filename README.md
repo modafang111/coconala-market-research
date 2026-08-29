@@ -101,7 +101,11 @@ Invoke-WebRequest -UseBasicParsing -OutFile "$env:USERPROFILE\Desktop\first_run.
 2. GitHub からプログラム一式を取得する（Git が無ければ ZIP）
 3. `.venv` を作ってパッケージを入れる
 4. `.env` が無ければ作る
-5. `python main.py --mode once` を 1 回実行する
+5. 毎日 7 時のタスク `CoconalaMarketResearch` を登録する
+6. デスクトップに実行・レポート・CSV・設定・フォルダ用の bat を作る
+7. `python main.py --mode once` を 1 回実行する
+
+このエージェントから、お使いの Windows デスクトップへ直接ファイルを置くことはできません。`first_run.bat` を一度保存して実行すると、その bat が残りのデスクトップファイルと定期実行までまとめて作ります。
 
 完了後の出力先:
 
@@ -109,7 +113,7 @@ Invoke-WebRequest -UseBasicParsing -OutFile "$env:USERPROFILE\Desktop\first_run.
 - SQLite: `C:\M\Dev\coconala-market-research\data\processed\coconala.sqlite3`
 - HTML: `C:\M\Dev\coconala-market-research\reports`
 
-2 回目以降は `C:\M\Dev\coconala-market-research\run.bat` を使います。
+2 回目以降は、デスクトップの `ココナラ市場調査_今すぐ実行.bat` を使います。
 
 ### Windows（すでにフォルダがあるとき）
 
@@ -191,9 +195,8 @@ python main.py --live --fetch-details --keywords "WordPress" --max-pages 1 --max
 
 ## タスクスケジューラー登録方法
 
-1. 先に `first_run.bat`（または `setup.bat`）でプログラムと仮想環境を用意する。
-3. 実行時刻を変える場合は `scheduler_register.bat` の `START_TIME` を直す（初期 07:00）。
-4. `scheduler_register.bat` を実行する。 bat は置いてあるフォルダ基準で動きます。
+1. 先に `first_run.bat` を実行する（タスク登録もここで行う）。
+2. 時刻を変える場合だけ `scheduler_register.bat` の `START_TIME` を直して再実行する。
 
 ```bat
 scheduler_register.bat
