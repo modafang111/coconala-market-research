@@ -268,16 +268,18 @@ def _parse_favorite(text: str | None) -> int | None:
     match = re.search(r"お気に入り\s*[\(（]?\s*([\d,]+)", text)
     if match:
         return parse_int(match.group(1))
+    if len(text) > 40:
+        return None
     return parse_int(text)
 
 
 def _parse_ranking(text: str | None) -> int | None:
     if not text:
         return None
-    match = re.search(r"(\d+)\s*位", text)
+    match = re.search(r"(\d{1,6})\s*位", text)
     if match:
         return parse_int(match.group(1))
-    return parse_int(text)
+    return None
 
 
 def parse_search_results(

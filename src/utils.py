@@ -47,23 +47,42 @@ def setup_logging(settings: Settings, run_stamp: str | None = None) -> Path:
     return log_path
 
 
-def parse_int(value: Any) -> int | None:
+SQLITE_MAX_INT = (2**63) - 1
+MAX_INT_DIGITS = 12
+
+
+def parse_int(value: Any, *, max_digits: int = MAX_INT_DIGITS) -> int | None:
     if value is None:
         return None
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
+        if value > SQLITE_MAX_INT or value < 0:
+            return None
         return value
     if isinstance(value, float):
-        return int(value)
-    text = str(value)
+        value = int(value)
+        if value > SQLITE_MAX_INT or value < 0:
+            return None
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    if len(text) > 40:
+        match = re.search(r"(\d{1,3}(?:,\d{3})+|\d{1,12})", text)
+        if not match:
+            return None
+        text = match.group(1)
     digits = re.sub(r"[^\d]", "", text)
-    if not digits:
+    if not digits or len(digits) > max_digits:
         return None
     try:
-        return int(digits)
+        number = int(digits)
     except ValueError:
         return None
+    if number > SQLITE_MAX_INT:
+        return None
+    return number
 
 
 def parse_float(value: Any) -> float | None:
@@ -87,9 +106,11 @@ def parse_price_jpy(value: Any) -> int | None:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return int(value)
     text = str(value)
-    match = re.search(r"(\d{1,3}(?:,\d{3})+|\d+)\s*円", text)
+    match = re.search(r"(\d{1,3}(?:,\d{3})+|\d{1,9})\s*円", text)
     if match:
         return parse_int(match.group(1))
+    if len(text) > 40:
+        return None
     return parse_int(text)
 
 

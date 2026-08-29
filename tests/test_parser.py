@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from src.parser import ParsedItem, parse_product_page, parse_search_results
+from src.utils import parse_int
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures"
@@ -52,6 +53,15 @@ def test_parse_product_jsonld_and_ignore_individual_reviews():
     dumped = item.__dict__
     assert "should_not_be_stored" not in str(dumped)
     assert "this personal review must not be saved" not in str(dumped)
+
+
+def test_parse_int_rejects_concatenated_huge_numbers():
+    blob = "1位 " + ("12345 " * 80) + " 999位"
+    assert parse_int(blob) is not None
+    assert parse_int(blob) <= 10**12
+    huge = "9" * 40
+    assert parse_int(huge) is None
+    assert parse_int(2**63) is None
 
 
 def test_parse_broken_html_returns_empty_not_raise():

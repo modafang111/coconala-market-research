@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from src.parser import ParsedItem
-from src.utils import now_iso
+from src.utils import now_iso, parse_int
 
 logger = logging.getLogger(__name__)
 
@@ -211,14 +211,14 @@ class Database:
                     product_id,
                     fetched_at,
                     item.keyword,
-                    item.search_rank,
-                    item.page_number,
-                    item.price,
+                    parse_int(item.search_rank),
+                    parse_int(item.page_number),
+                    parse_int(item.price),
                     item.rating,
-                    item.review_count,
-                    item.favorite_count,
-                    item.sales_count,
-                    item.ranking_position,
+                    parse_int(item.review_count),
+                    parse_int(item.favorite_count),
+                    parse_int(item.sales_count),
+                    parse_int(item.ranking_position),
                     item.description_excerpt,
                     item.image_url,
                 ),

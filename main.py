@@ -88,7 +88,12 @@ def run_once(settings: Settings) -> int:
         for url, reason in crawl.skips:
             db.add_skip(url, reason, fetched_at)
         for item in crawl.items:
-            _, is_new = db.upsert_item(item, fetched_at)
+            try:
+                _, is_new = db.upsert_item(item, fetched_at)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Skip save %s (%s)", item.product_url, exc)
+                db.add_skip(item.product_url, f"save_error:{exc}", fetched_at)
+                continue
             fetched_count += 1
             if is_new:
                 new_count += 1
