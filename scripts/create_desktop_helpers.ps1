@@ -19,6 +19,11 @@ if ($desktops.Count -eq 0) {
 }
 
 $files = @{
+    "Coconala_Live.bat" = @"
+@echo off
+cd /d "$target"
+call "$target\live_run.bat"
+"@
     "Coconala_Run.bat" = @"
 @echo off
 cd /d "$target"

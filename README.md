@@ -177,7 +177,27 @@ chmod +x setup.sh
 
 Gmail を使う場合はアプリパスワードを `SMTP_PASSWORD` に入れ、`SMTP_HOST=smtp.gmail.com`、`SMTP_PORT=587` を設定します。通常のアカウントパスワードは使わないでください。
 
-## 手動実行方法
+## 公開ページから実際に取得する
+
+ログインはしません。robots.txt で許可されている公開検索・公開商品ページだけを、5秒以上の間隔で取ります。
+
+今の PowerShell にこれを貼ってください。数分かかります。
+
+```powershell
+Set-Location C:\Dev\coconala-market-research
+.\.venv\Scripts\python.exe main.py --mode once --live --fetch-details --max-pages 1 --max-items 20 --keywords "WordPress,SEO,集客,AI活用,ライティング"
+```
+
+終わったら `C:\Dev\coconala-market-research\reports` の最新 HTML を開いてください。
+
+毎日7時のタスクでも公開ページを取りたい場合は `.env` で次を変更します。
+
+```
+ALLOW_LIVE_FETCH=true
+FETCH_PRODUCT_DETAILS=true
+MAX_PAGES_PER_KEYWORD=1
+MAX_ITEMS_PER_RUN=20
+```
 
 ```bat
 python main.py

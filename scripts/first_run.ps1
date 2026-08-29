@@ -132,7 +132,7 @@ function New-DesktopHelpers {
         }
     }
     $files = @{
-        "Coconala_Run.bat"      = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\run.bat`"`r`n"
+        "Coconala_Live.bat"     = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\live_run.bat`"`r`n"
         "Coconala_Reports.bat"  = "@echo off`r`nexplorer `"$TargetDir\reports`"`r`n"
         "Coconala_CSV.bat"      = "@echo off`r`nexplorer `"$TargetDir\data\processed`"`r`n"
         "Coconala_Settings.bat" = "@echo off`r`nif exist `"$TargetDir\.env`" notepad `"$TargetDir\.env`" & exit /b 0`r`nnotepad `"$TargetDir\.env.example`"`r`n"
@@ -215,6 +215,7 @@ Write-Host " SQLite:  $TargetDir\data\processed\coconala.sqlite3"
 Write-Host " HTML:    $TargetDir\reports"
 Write-Host " Desktop helpers:"
 Write-Host "   Coconala_Run.bat"
+Write-Host "   Coconala_Live.bat"
 Write-Host "   Coconala_Reports.bat"
 Write-Host "   Coconala_CSV.bat"
 Write-Host "   Coconala_Settings.bat"
