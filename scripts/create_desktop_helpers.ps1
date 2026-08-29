@@ -19,20 +19,20 @@ if ($desktops.Count -eq 0) {
 }
 
 $files = @{
-    "ココナラ市場調査_今すぐ実行.bat" = @"
+    "Coconala_Run.bat" = @"
 @echo off
 cd /d "$target"
 call "$target\run.bat"
 "@
-    "ココナラ市場調査_レポート.bat" = @"
+    "Coconala_Reports.bat" = @"
 @echo off
 explorer "$target\reports"
 "@
-    "ココナラ市場調査_CSV.bat" = @"
+    "Coconala_CSV.bat" = @"
 @echo off
 explorer "$target\data\processed"
 "@
-    "ココナラ市場調査_設定.bat" = @"
+    "Coconala_Settings.bat" = @"
 @echo off
 if exist "$target\.env" (
   notepad "$target\.env"
@@ -40,7 +40,7 @@ if exist "$target\.env" (
   notepad "$target\.env.example"
 )
 "@
-    "ココナラ市場調査_フォルダ.bat" = @"
+    "Coconala_Folder.bat" = @"
 @echo off
 explorer "$target"
 "@

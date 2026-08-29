@@ -88,20 +88,14 @@
 2. `first_run.bat` をデスクトップなど任意の場所に保存する
 3. ダブルクリックする
 
-bat の入手と起動（PowerShell。成功すると途中経過が出ます）:
+bat の入手と起動は使わず、次を PowerShell に貼ってください（文字化けしません）:
 
 ```powershell
-$desktop = [Environment]::GetFolderPath('Desktop')
-$url = 'https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/coconala-market-research-mvp-8bd2/first_run.bat'
-$out = Join-Path $desktop 'first_run.bat'
-Write-Host "saving: $out"
-Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $out
-Get-Item $out | Format-List FullName, Length, LastWriteTime
-Start-Process $out
-Write-Host "started first_run.bat"
+$ps1 = "$env:TEMP\coconala_first_run.ps1"
+Invoke-WebRequest -UseBasicParsing -OutFile $ps1 `
+  'https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/coconala-market-research-mvp-8bd2/scripts/first_run.ps1'
+powershell -NoProfile -ExecutionPolicy Bypass -File $ps1
 ```
-
-さっきの 1 行コマンドは、成功しても文字を出さないので「何も出ていない」ように見えます。ファイルはデスクトップ（OneDrive のデスクトップを含む）に保存されています。上のコマンドなら保存場所を表示して、黒いコマンド画面を開きます。
 
 `first_run.bat` がやること:
 
