@@ -124,11 +124,15 @@ class Settings:
 
     @property
     def mail_enabled(self) -> bool:
-        if not (self.smtp_host and self.mail_from and self.mail_to):
-            return False
-        if self.smtp_user and not self.smtp_password:
-            return False
-        return True
+        from src.notify import can_send_notification
+
+        return can_send_notification(
+            mail_to=self.mail_to,
+            smtp_host=self.smtp_host,
+            mail_from=self.mail_from,
+            smtp_user=self.smtp_user,
+            smtp_password=self.smtp_password,
+        )
 
 
 def load_settings() -> Settings:

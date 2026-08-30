@@ -252,15 +252,35 @@ SQLite テーブル:
 
 ## メール通知設定
 
-実行のたびに本文プレビューを `reports/last_notification_*.txt` に保存します。SMTP が入っていれば同じ本文をメールします。送信そのものは共通関数 `src/notify.py` の `send_notification()` です。
+実行のたびに本文プレビューを `reports/last_notification_*.txt` に保存します。送信は `src/notify.py` が行います。
 
-Gmail を使う場合（推奨）:
+**line-stamp-auto などで使っている共通通知関数があれば、アプリパスワードは不要です。** 同じ関数を探して呼びます。
 
-1. [アプリパスワード](https://myaccount.google.com/apppasswords) を発行する（通常のログインパスワードは使わない）
-2. `D:\Dev\coconala-market-research\setup_mail.bat` を実行する
-3. `send_test_mail.bat`（またはデスクトップの `Coconala_TestMail.bat`）でテスト送信する
+探す場所の例:
 
-手動で `.env` に書く場合:
+- `COMMON_NOTIFY_PATH`（.env でフルパス指定）
+- `D:\Dev\line-stamp-auto` 配下の `notify.py` / `mail.py` / `send_mail.py`
+- `D:\Dev\common\notify.py`
+
+関数名は `send_notification` / `send_mail` / `notify` など。見つからないときだけ SMTP（Gmail アプリパスワード）に落ちます。
+
+手元で関数の場所を確認する:
+
+```powershell
+Get-ChildItem -Path D:\Dev\line-stamp-auto, D:\Dev\common -Recurse -Include notify.py,mail.py,send_mail.py,mail_notify.py -ErrorAction SilentlyContinue |
+  Select-Object -ExpandProperty FullName
+```
+
+パスが分かったら `.env` に書きます。
+
+```
+COMMON_NOTIFY_PATH=D:\Dev\line-stamp-auto\src\notify.py
+MAIL_TO=modafang111@gmail.com
+```
+
+そのあと `send_test_mail.bat` で確認します。
+
+SMTP 予備（共通関数が無いときだけ）:
 
 ```
 SMTP_HOST=smtp.gmail.com
@@ -270,8 +290,6 @@ SMTP_PASSWORD=xxxx xxxx xxxx xxxx
 MAIL_FROM=modafang111@gmail.com
 MAIL_TO=modafang111@gmail.com
 ```
-
-`SMTP_USER` があるのに `SMTP_PASSWORD` が空なら送りません。2段階認証がオンでないとアプリパスワードは作れません。
 
 通知に含まれる内容:
 
@@ -301,7 +319,7 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |
 | ライブなのに 0 件 | `logs` と `skip_logs`。robots.txt 失敗、HTTP エラー、構造変更の可能性 |
 | CAPTCHA / ブロック | 突破しません。間隔を広げ、回数を減らし、時間を空ける |
-| メールが来ない | `setup_mail.bat` 未実行、アプリパスワード誤り、または `.env` の `SMTP_HOST` が空。`reports/last_notification_*.txt` で本文は確認できる |
+| メールが来ない | line-stamp-auto の通知 py が見つかっていない。PowerShell で `notify.py` の場所を探し、`.env` に `COMMON_NOTIFY_PATH=` で書く。本文は `reports/last_notification_*.txt` |
 | タスクが動かない | 先に `first_run.bat` または `setup.bat` を済ませる。`logs\run_daily_*.log` を見る |
 | 文字化け | CSV は UTF-8 BOM 付き。Excel で開いてください |
 | Playwright エラー | 初期構成では不要。使う場合のみ `pip install playwright` と `playwright install chromium` |

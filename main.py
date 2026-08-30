@@ -217,8 +217,9 @@ def send_test_mail(settings: Settings) -> int:
     write_preview(body, preview_path)
     if not settings.mail_enabled:
         logger.error(
-            "SMTP is not configured. Run scripts/setup_mail.ps1 or fill .env "
-            "(SMTP_HOST, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, MAIL_TO)."
+            "No common notify helper (line-stamp-auto etc.) and SMTP is empty. "
+            "Set COMMON_NOTIFY_PATH to the notify .py used by line-stamp-auto, "
+            "or fill SMTP_* in .env."
         )
         logger.info("Preview: %s", preview_path)
         return 1

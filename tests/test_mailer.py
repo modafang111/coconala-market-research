@@ -30,7 +30,26 @@ def test_is_mail_configured_requires_password_when_user_set():
     )
 
 
-def test_send_notification_raises_when_not_configured():
+def test_send_notification_uses_common_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    out = tmp_path / "sent.txt"
+    helper = tmp_path / "notify.py"
+    helper.write_text(
+        "def send_notification(subject, body, to=None):\n"
+        f"    open(r'{out}', 'w', encoding='utf-8').write(subject + '\\n' + body + '\\n' + (to or ''))\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(helper))
+    send_notification(subject="hello", body="world", mail_to="a@b.c")
+    text = out.read_text(encoding="utf-8")
+    assert "hello" in text
+    assert "world" in text
+    assert "a@b.c" in text
+
+
+def test_send_notification_raises_when_not_configured(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("COMMON_NOTIFY_PATH", raising=False)
+    monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)
+    monkeypatch.setattr("src.notify.find_common_notify_file", lambda: None)
     with pytest.raises(MailNotConfiguredError):
         send_notification(
             smtp_host="",
@@ -42,7 +61,8 @@ def test_send_notification_raises_when_not_configured():
         )
 
 
-def test_send_notification_uses_starttls_login():
+def test_send_notification_uses_starttls_login(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)
     smtp = MagicMock()
     with patch("src.notify.smtplib.SMTP", return_value=smtp) as ctor:
         smtp.__enter__.return_value = smtp
