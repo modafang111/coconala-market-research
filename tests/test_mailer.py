@@ -46,6 +46,25 @@ def test_send_notification_uses_common_helper(tmp_path: Path, monkeypatch: pytes
     assert "a@b.c" in text
 
 
+def test_common_helper_uses_its_own_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    out = tmp_path / "sent.txt"
+    (lib / "config.py").write_text("smtp_server = 'from-lib'\n", encoding="utf-8")
+    (lib / "email_sender.py").write_text(
+        "from config import smtp_server\n"
+        "def send_email(subject, body):\n"
+        f"    open(r'{out}', 'w', encoding='utf-8').write(smtp_server)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(lib / "email_sender.py"))
+    send_notification(subject="s", body="b", mail_to="a@b.c")
+    assert out.read_text(encoding="utf-8") == "from-lib"
+    import config as project_config
+
+    assert not hasattr(project_config, "smtp_server")
+
+
 def test_send_notification_raises_when_not_configured(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("COMMON_NOTIFY_PATH", raising=False)
     monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)

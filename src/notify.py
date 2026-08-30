@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 _COMMON_NAMES = (
     "send_email",
@@ -104,14 +105,41 @@ def find_common_notify_file() -> Path | None:
 
 
 def _load_module(path: Path) -> Any:
+    """Load a helper without letting this project's config.py shadow D:\\Dev\\lib\\config.py."""
     mod_name = "coconala_common_notify_" + hashlib.sha1(str(path.resolve()).encode("utf-8")).hexdigest()[:12]
-    spec = importlib.util.spec_from_file_location(mod_name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[mod_name] = module
-    spec.loader.exec_module(module)
-    return module
+    helper_dir = str(path.resolve().parent)
+    saved_path = list(sys.path)
+    saved_config = {
+        name: sys.modules[name]
+        for name in list(sys.modules)
+        if name == "config" or name.startswith("config.")
+    }
+    for name in saved_config:
+        del sys.modules[name]
+    project_root = PROJECT_ROOT.resolve()
+    filtered = []
+    for entry in saved_path:
+        try:
+            if Path(entry).resolve() == project_root:
+                continue
+        except OSError:
+            pass
+        filtered.append(entry)
+    sys.path[:] = [helper_dir, *filtered]
+    try:
+        spec = importlib.util.spec_from_file_location(mod_name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Cannot load {path}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = module
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path[:] = saved_path
+        for name in list(sys.modules):
+            if (name == "config" or name.startswith("config.")) and name not in saved_config:
+                sys.modules.pop(name, None)
+        sys.modules.update(saved_config)
 
 
 def _callable_from_module(module: Any) -> Callable[..., Any] | None:
@@ -195,7 +223,7 @@ def can_send_notification(
     smtp_user: str = "",
     smtp_password: str = "",
 ) -> bool:
-    if find_common_notify_file() is not None and (mail_to or True):
+    if find_common_notify_callable() is not None:
         return True
     return is_mail_configured(
         smtp_host=smtp_host,
