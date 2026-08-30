@@ -1,6 +1,6 @@
 @echo off
 echo Live fetch starting
-echo Folder: C:\Dev\coconala-market-research
+echo Folder: D:\Dev\coconala-market-research
 echo Interval: 5 seconds
 echo Max 1 page per keyword, max 20 items
 echo This takes several minutes. Leave this window open.

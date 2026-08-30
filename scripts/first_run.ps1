@@ -2,12 +2,14 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$TargetDir = "C:\Dev\coconala-market-research"
+$TargetDir = "D:\Dev\coconala-market-research"
+$PreviousDir = "C:\Dev\coconala-market-research"
 $RepoUrl = "https://github.com/modafang111/coconala-market-research.git"
-$BranchFallback = "cursor/coconala-market-research-mvp-8bd2"
+$BranchFallback = "cursor/install-path-d-drive-775c"
 $ZipUrls = @(
-    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip",
-    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip"
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/install-path-d-drive-775c.zip",
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip",
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip"
 )
 
 function Write-Info([string]$Message) {
@@ -49,31 +51,141 @@ function Invoke-Python($Py, [string[]]$PyArgs) {
     }
 }
 
+function Test-IsElevated {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($id)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Grant-CurrentUserModify([string]$Path) {
+    if (-not (Test-Path $Path)) { return }
+    try {
+        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        Write-Info "Granting modify permission on $Path"
+        & icacls.exe $Path /grant "${user}:(OI)(CI)M" /C /Q | Out-Null
+        cmd.exe /c "exit 0"
+    }
+    catch {
+        Write-Warn "Could not adjust folder permissions on $Path"
+    }
+}
+
+function Copy-InstallTree([string]$From, [string]$To) {
+    New-Item -ItemType Directory -Force -Path $To | Out-Null
+    Grant-CurrentUserModify (Split-Path $To -Parent)
+    Grant-CurrentUserModify $To
+    Write-Info "Copying program files (skipping .venv). This should take under a minute."
+    & robocopy.exe $From $To /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD .venv __pycache__
+    $copyCode = $LASTEXITCODE
+    cmd.exe /c "exit 0"
+    if ($copyCode -ge 8) {
+        throw "Copy from $From to $To failed (robocopy exit $copyCode). Open a normal PowerShell, not Administrator, and retry."
+    }
+    if (-not (Test-Path (Join-Path $To "main.py"))) {
+        throw "Copy finished but main.py is missing in $To"
+    }
+}
+
+function Remove-OldInstall([string]$From) {
+    try {
+        cmd.exe /c "rmdir /s /q `"$From`"" | Out-Null
+    }
+    catch {
+    }
+    cmd.exe /c "exit 0"
+    if (Test-Path $From) {
+        Write-Warn "Copied to D:\Dev but could not delete $From"
+        Write-Warn "Delete that old folder later in Explorer if you want."
+    }
+    else {
+        Write-Info "Removed old folder $From"
+    }
+}
+
+function Update-GitCheckout {
+    if (-not (Test-Path (Join-Path $TargetDir ".git"))) { return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
+    Write-Info "Updating install to $BranchFallback"
+    Push-Location $TargetDir
+    try {
+        git fetch origin
+        git checkout $BranchFallback
+        git pull origin $BranchFallback
+    }
+    catch {
+        Write-Warn "git update failed: $($_.Exception.Message)"
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+function Test-ProgramComplete([string]$Dir) {
+    foreach ($rel in @(
+            "main.py",
+            "config.py",
+            "src\__init__.py",
+            "src\analyzer.py",
+            "src\parser.py"
+        )) {
+        if (-not (Test-Path (Join-Path $Dir $rel))) {
+            return $false
+        }
+    }
+    return $true
+}
+
 function Get-Source {
-    if (Test-Path (Join-Path $TargetDir "main.py")) {
+    if (Test-ProgramComplete $TargetDir) {
         Write-Info "Using existing program at $TargetDir"
+        Update-GitCheckout
         return
     }
-    New-Item -ItemType Directory -Force -Path "C:\Dev" | Out-Null
+    if (Test-Path (Join-Path $TargetDir "main.py")) {
+        Write-Warn "Found $TargetDir but src is missing. Repairing the install."
+        Write-Info "Will copy source files only. .venv is kept."
+    }
+    if (-not (Test-Path "D:\")) {
+        throw "D: drive was not found. This installer expects D:\Dev\coconala-market-research."
+    }
+    if (Test-IsElevated) {
+        Write-Warn "This window is running as Administrator. A normal PowerShell is enough."
+    }
+    New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
+    Grant-CurrentUserModify "D:\Dev"
+
+    if (Test-ProgramComplete $PreviousDir) {
+        Write-Info "Copying program files from $PreviousDir to $TargetDir"
+        Copy-InstallTree $PreviousDir $TargetDir
+        if (Test-ProgramComplete $TargetDir) {
+            Remove-OldInstall $PreviousDir
+            Update-GitCheckout
+            return
+        }
+        Write-Warn "Copy from $PreviousDir did not produce a complete install."
+    }
 
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ($git) {
         try {
             if (Test-Path (Join-Path $TargetDir ".git")) {
-                Write-Info "git fetch"
+                Write-Info "git fetch and checkout $BranchFallback"
                 Push-Location $TargetDir
                 git fetch origin
-                if (-not (Test-Path "main.py")) {
-                    git fetch origin "${BranchFallback}:${BranchFallback}"
-                    git checkout $BranchFallback
-                }
+                git fetch origin "${BranchFallback}:${BranchFallback}"
+                git checkout $BranchFallback
+                git pull origin $BranchFallback
                 Pop-Location
             }
-            elseif (-not (Test-Path $TargetDir)) {
-                Write-Info "git clone $RepoUrl"
-                git clone $RepoUrl $TargetDir
-                if (-not (Test-Path (Join-Path $TargetDir "main.py"))) {
-                    Write-Info "Checking out $BranchFallback"
+            elseif (-not (Test-Path $TargetDir) -or -not (Test-ProgramComplete $TargetDir)) {
+                if (Test-Path $TargetDir) {
+                    Write-Info "Incomplete folder at $TargetDir. Downloading a complete copy."
+                }
+                else {
+                    Write-Info "git clone $RepoUrl"
+                    git clone $RepoUrl $TargetDir
+                }
+                if (Test-Path (Join-Path $TargetDir ".git")) {
                     Push-Location $TargetDir
                     git fetch origin "${BranchFallback}:${BranchFallback}"
                     git checkout $BranchFallback
@@ -84,7 +196,7 @@ function Get-Source {
         catch {
             Write-Warn "git failed: $($_.Exception.Message)"
         }
-        if (Test-Path (Join-Path $TargetDir "main.py")) {
+        if (Test-ProgramComplete $TargetDir) {
             return
         }
     }
@@ -103,11 +215,13 @@ function Get-Source {
             New-Item -ItemType Directory -Force -Path $extract | Out-Null
             Expand-Archive -Path $zip -DestinationPath $extract -Force
             $inner = Get-ChildItem $extract -Directory | Select-Object -First 1
-            if ($inner -and (Test-Path (Join-Path $inner.FullName "main.py"))) {
+            if ($inner -and (Test-Path (Join-Path $inner.FullName "src\analyzer.py"))) {
                 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
                 Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $TargetDir -Recurse -Force
-                $ok = $true
-                break
+                if (Test-ProgramComplete $TargetDir) {
+                    $ok = $true
+                    break
+                }
             }
         }
         catch {
@@ -132,6 +246,7 @@ function New-DesktopHelpers {
         }
     }
     $files = @{
+        "Coconala_Run.bat"      = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\run.bat`"`r`n"
         "Coconala_Live.bat"     = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\live_run.bat`"`r`n"
         "Coconala_Reports.bat"  = "@echo off`r`nexplorer `"$TargetDir\reports`"`r`n"
         "Coconala_CSV.bat"      = "@echo off`r`nexplorer `"$TargetDir\data\processed`"`r`n"
@@ -160,8 +275,8 @@ Invoke-Python $py @("-c", "import sys; print(sys.version)")
 
 Write-Info "Getting program files..."
 Get-Source
-if (-not (Test-Path (Join-Path $TargetDir "main.py"))) {
-    throw "main.py not found in $TargetDir"
+if (-not (Test-ProgramComplete $TargetDir)) {
+    throw "Program files are incomplete in $TargetDir (src package missing). Re-run this installer."
 }
 
 Write-Info "Creating venv and installing packages..."
@@ -197,6 +312,7 @@ New-DesktopHelpers
 
 Write-Info "Running: python main.py --mode once"
 Set-Location $TargetDir
+$env:PYTHONPATH = $TargetDir
 & $venvPython "main.py" "--mode" "once"
 $runCode = $LASTEXITCODE
 

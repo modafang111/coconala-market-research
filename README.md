@@ -5,7 +5,7 @@
 自分の出品商品のアクセス解析ではありません。管理画面、トークルーム、購入者情報、非公開情報は扱いません。
 
 - リポジトリ: `coconala-market-research`
-- 想定配置: `C:\Dev\coconala-market-research`
+- 想定配置: `D:\Dev\coconala-market-research`（以前の `C:\Dev\...` がある場合、初回実行時にこちらへ移します）
 - 対象サイト: [https://coconala.com/](https://coconala.com/)
 - Python: 3.11 以上 / Windows 10 または 11
 
@@ -80,7 +80,7 @@
 
 ## セットアップ手順
 
-仮想環境 `.venv` は Git に含めません。ローカルに `C:\Dev\coconala-market-research` がまだ無い場合は、**`first_run.bat` だけ**用意してダブルクリックしてください。フォルダ作成、プログラム取得、仮想環境、初回実行までまとめて行います。
+仮想環境 `.venv` は Git に含めません。ローカルに `D:\Dev\coconala-market-research` がまだ無い場合は、**`first_run.bat` だけ**用意してダブルクリックしてください。フォルダ作成、プログラム取得、仮想環境、初回実行までまとめて行います。
 
 ### Windows（フォルダがまだ無いとき）
 
@@ -88,22 +88,22 @@
 2. `first_run.bat` をデスクトップなど任意の場所に保存する
 3. ダブルクリックする
 
-bat の入手と起動は使わず、次を PowerShell に貼ってください（文字化けしません）:
+bat の入手と起動は使わず、**普通の PowerShell**（管理者ではない。プロンプトが `C:\WINDOWS\system32` なら別の窓を開く）に次を貼ってください:
 
 ```powershell
 $ps1 = "$env:TEMP\coconala_first_run.ps1"
 Invoke-WebRequest -UseBasicParsing -OutFile $ps1 `
-  'https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/coconala-market-research-mvp-8bd2/scripts/first_run.ps1'
+  'https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/install-path-d-drive-775c/scripts/first_run.ps1'
 powershell -NoProfile -ExecutionPolicy Bypass -File $ps1
 ```
 
 `first_run.bat` がやること:
 
-1. `C:\Dev\coconala-market-research` を作る
+1. `D:\Dev\coconala-market-research` を作る
 2. GitHub からプログラム一式を取得する（Git が無ければ ZIP）
 3. `.venv` を作ってパッケージを入れる
 4. `.env` が無ければ作る
-5. 毎日 7 時のタスク `CoconalaMarketResearch` を登録する
+5. 毎日 2:00 のタスク `CoconalaMarketResearch` を登録する
 6. デスクトップに実行・レポート・CSV・設定・フォルダ用の bat を作る
 7. `python main.py --mode once` を 1 回実行する
 
@@ -111,16 +111,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $ps1
 
 完了後の出力先:
 
-- CSV: `C:\Dev\coconala-market-research\data\processed`
-- SQLite: `C:\Dev\coconala-market-research\data\processed\coconala.sqlite3`
-- HTML: `C:\Dev\coconala-market-research\reports`
+- CSV: `D:\Dev\coconala-market-research\data\processed`
+- SQLite: `D:\Dev\coconala-market-research\data\processed\coconala.sqlite3`
+- HTML: `D:\Dev\coconala-market-research\reports`
 
 2 回目以降は、デスクトップの `ココナラ市場調査_今すぐ実行.bat` を使います。
 
 ### Windows（すでにフォルダがあるとき）
 
 ```bat
-cd /d C:\Dev\coconala-market-research
+cd /d D:\Dev\coconala-market-research
 setup.bat
 run.bat
 ```
@@ -134,7 +134,7 @@ run.bat
 手動で同じことをする場合:
 
 ```bat
-cd /d C:\Dev\coconala-market-research
+cd /d D:\Dev\coconala-market-research
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
@@ -184,11 +184,11 @@ Gmail を使う場合はアプリパスワードを `SMTP_PASSWORD` に入れ、
 今の PowerShell にこれを貼ってください。数分かかります。
 
 ```powershell
-Set-Location C:\Dev\coconala-market-research
+Set-Location D:\Dev\coconala-market-research
 .\.venv\Scripts\python.exe main.py --mode once --live --fetch-details --max-pages 1 --max-items 20 --keywords "WordPress,SEO,集客,AI活用,ライティング"
 ```
 
-終わったら `C:\Dev\coconala-market-research\reports` の最新 HTML を開いてください。
+終わったら `D:\Dev\coconala-market-research\reports` の最新 HTML を開いてください。
 
 毎日 2:00（業務時間外）にタスク `CoconalaMarketResearch` が公開ページを取ります。上限は 1ページ・20件、間隔は 5秒以上です。
 
@@ -275,6 +275,8 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 | 症状 | 確認すること |
 | --- | --- |
 | フォルダが無い | デスクトップの `first_run.bat` をダブルクリックする |
+| アクセス権がありません | 管理者の PowerShell（`C:\WINDOWS\system32`）ではなく、普通の PowerShell で再実行する。インストーラは別ドライブへはコピーし、元フォルダが消せなくても続行します |
+| `No module named 'src'` | `D:\Dev` へのコピーが途中で止まっています。同じ PowerShell 手順をもう一度実行する。`C:\Dev\coconala-market-research` が残っていればそこから補完します |
 | Python が見つからない | Python 3.11 以上を入れ、PATH に追加する。ターミナルを開き直してから再実行 |
 | Git が無い | `first_run.bat` は ZIP 取得に切り替えます。それでも失敗するなら Git を入れて再実行 |
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |

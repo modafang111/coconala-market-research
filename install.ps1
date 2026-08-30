@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$url = "https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/coconala-market-research-mvp-8bd2/first_run.bat"
+$url = "https://raw.githubusercontent.com/modafang111/coconala-market-research/cursor/install-path-d-drive-775c/first_run.bat"
 $desktops = New-Object System.Collections.Generic.List[string]
 $known = [Environment]::GetFolderPath("Desktop")
 if ($known) { [void]$desktops.Add($known) }

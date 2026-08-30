@@ -2,7 +2,7 @@
 # Encoding: UTF-8
 
 $ErrorActionPreference = "Stop"
-$target = "C:\Dev\coconala-market-research"
+$target = "D:\Dev\coconala-market-research"
 $desktops = New-Object System.Collections.Generic.List[string]
 $known = [Environment]::GetFolderPath("Desktop")
 if ($known) { [void]$desktops.Add($known) }
