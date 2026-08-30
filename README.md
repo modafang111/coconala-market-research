@@ -276,6 +276,7 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 | --- | --- |
 | フォルダが無い | デスクトップの `first_run.bat` をダブルクリックする |
 | アクセス権がありません | 管理者の PowerShell（`C:\WINDOWS\system32`）ではなく、普通の PowerShell で再実行する。インストーラは別ドライブへはコピーし、元フォルダが消せなくても続行します |
+| `No module named 'src'` | `D:\Dev` へのコピーが途中で止まっています。同じ PowerShell 手順をもう一度実行する。`C:\Dev\coconala-market-research` が残っていればそこから補完します |
 | Python が見つからない | Python 3.11 以上を入れ、PATH に追加する。ターミナルを開き直してから再実行 |
 | Git が無い | `first_run.bat` は ZIP 取得に切り替えます。それでも失敗するなら Git を入れて再実行 |
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |

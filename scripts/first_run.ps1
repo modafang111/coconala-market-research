@@ -118,10 +118,29 @@ function Update-GitCheckout {
     }
 }
 
+function Test-ProgramComplete([string]$Dir) {
+    foreach ($rel in @(
+            "main.py",
+            "config.py",
+            "src\__init__.py",
+            "src\analyzer.py",
+            "src\parser.py"
+        )) {
+        if (-not (Test-Path (Join-Path $Dir $rel))) {
+            return $false
+        }
+    }
+    return $true
+}
+
 function Get-Source {
-    if (Test-Path (Join-Path $TargetDir "main.py")) {
+    if (Test-ProgramComplete $TargetDir) {
         Write-Info "Using existing program at $TargetDir"
+        Update-GitCheckout
         return
+    }
+    if (Test-Path (Join-Path $TargetDir "main.py")) {
+        Write-Warn "Found $TargetDir but src is missing. Repairing the install."
     }
     if (-not (Test-Path "D:\")) {
         throw "D: drive was not found. This installer expects D:\Dev\coconala-market-research."
@@ -132,32 +151,38 @@ function Get-Source {
     New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
     Grant-CurrentUserModify "D:\Dev"
 
-    if ((Test-Path (Join-Path $PreviousDir "main.py")) -and -not (Test-Path (Join-Path $TargetDir "main.py"))) {
-        Write-Info "Copying previous install from $PreviousDir to $TargetDir"
+    if (Test-ProgramComplete $PreviousDir) {
+        Write-Info "Copying program files from $PreviousDir to $TargetDir"
         Copy-InstallTree $PreviousDir $TargetDir
-        Remove-OldInstall $PreviousDir
-        Update-GitCheckout
-        return
+        if (Test-ProgramComplete $TargetDir) {
+            Remove-OldInstall $PreviousDir
+            Update-GitCheckout
+            return
+        }
+        Write-Warn "Copy from $PreviousDir did not produce a complete install."
     }
 
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ($git) {
         try {
             if (Test-Path (Join-Path $TargetDir ".git")) {
-                Write-Info "git fetch"
+                Write-Info "git fetch and checkout $BranchFallback"
                 Push-Location $TargetDir
                 git fetch origin
-                if (-not (Test-Path "main.py")) {
-                    git fetch origin "${BranchFallback}:${BranchFallback}"
-                    git checkout $BranchFallback
-                }
+                git fetch origin "${BranchFallback}:${BranchFallback}"
+                git checkout $BranchFallback
+                git pull origin $BranchFallback
                 Pop-Location
             }
-            elseif (-not (Test-Path $TargetDir)) {
-                Write-Info "git clone $RepoUrl"
-                git clone $RepoUrl $TargetDir
-                if (-not (Test-Path (Join-Path $TargetDir "main.py"))) {
-                    Write-Info "Checking out $BranchFallback"
+            elseif (-not (Test-Path $TargetDir) -or -not (Test-ProgramComplete $TargetDir)) {
+                if (Test-Path $TargetDir) {
+                    Write-Info "Incomplete folder at $TargetDir. Downloading a complete copy."
+                }
+                else {
+                    Write-Info "git clone $RepoUrl"
+                    git clone $RepoUrl $TargetDir
+                }
+                if (Test-Path (Join-Path $TargetDir ".git")) {
                     Push-Location $TargetDir
                     git fetch origin "${BranchFallback}:${BranchFallback}"
                     git checkout $BranchFallback
@@ -168,7 +193,7 @@ function Get-Source {
         catch {
             Write-Warn "git failed: $($_.Exception.Message)"
         }
-        if (Test-Path (Join-Path $TargetDir "main.py")) {
+        if (Test-ProgramComplete $TargetDir) {
             return
         }
     }
@@ -187,11 +212,13 @@ function Get-Source {
             New-Item -ItemType Directory -Force -Path $extract | Out-Null
             Expand-Archive -Path $zip -DestinationPath $extract -Force
             $inner = Get-ChildItem $extract -Directory | Select-Object -First 1
-            if ($inner -and (Test-Path (Join-Path $inner.FullName "main.py"))) {
+            if ($inner -and (Test-Path (Join-Path $inner.FullName "src\analyzer.py"))) {
                 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
                 Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $TargetDir -Recurse -Force
-                $ok = $true
-                break
+                if (Test-ProgramComplete $TargetDir) {
+                    $ok = $true
+                    break
+                }
             }
         }
         catch {
@@ -245,8 +272,8 @@ Invoke-Python $py @("-c", "import sys; print(sys.version)")
 
 Write-Info "Getting program files..."
 Get-Source
-if (-not (Test-Path (Join-Path $TargetDir "main.py"))) {
-    throw "main.py not found in $TargetDir"
+if (-not (Test-ProgramComplete $TargetDir)) {
+    throw "Program files are incomplete in $TargetDir (src package missing). Re-run this installer."
 }
 
 Write-Info "Creating venv and installing packages..."
@@ -282,6 +309,7 @@ New-DesktopHelpers
 
 Write-Info "Running: python main.py --mode once"
 Set-Location $TargetDir
+$env:PYTHONPATH = $TargetDir
 & $venvPython "main.py" "--mode" "once"
 $runCode = $LASTEXITCODE
 
