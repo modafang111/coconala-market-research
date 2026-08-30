@@ -104,10 +104,38 @@ def find_common_notify_file() -> Path | None:
     return None
 
 
+def _dirs_for_helper_imports(helper_path: Path) -> list[str]:
+    helper_dir = helper_path.resolve().parent
+    candidates = [
+        helper_dir,
+        helper_dir.parent,
+        Path(r"D:\Dev"),
+        Path(r"D:\Dev\lib"),
+        Path(r"D:\Dev\line-stamp-auto"),
+        Path(r"D:\Dev\common"),
+    ]
+    with_config: list[Path] = []
+    without: list[Path] = []
+    seen: set[str] = set()
+    for folder in candidates:
+        try:
+            resolved = folder.resolve()
+        except OSError:
+            continue
+        key = str(resolved).lower()
+        if key in seen or not resolved.is_dir():
+            continue
+        seen.add(key)
+        if (resolved / "config.py").is_file():
+            with_config.append(resolved)
+        else:
+            without.append(resolved)
+    return [str(p) for p in [*with_config, *without]]
+
+
 def _load_module(path: Path) -> Any:
     """Load a helper without letting this project's config.py shadow D:\\Dev\\lib\\config.py."""
     mod_name = "coconala_common_notify_" + hashlib.sha1(str(path.resolve()).encode("utf-8")).hexdigest()[:12]
-    helper_dir = str(path.resolve().parent)
     saved_path = list(sys.path)
     saved_config = {
         name: sys.modules[name]
@@ -125,7 +153,7 @@ def _load_module(path: Path) -> Any:
         except OSError:
             pass
         filtered.append(entry)
-    sys.path[:] = [helper_dir, *filtered]
+    sys.path[:] = [*_dirs_for_helper_imports(path), *filtered]
     try:
         spec = importlib.util.spec_from_file_location(mod_name, path)
         if spec is None or spec.loader is None:
