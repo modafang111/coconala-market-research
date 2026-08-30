@@ -81,6 +81,24 @@ def test_common_helper_config_in_parent_dir(tmp_path: Path, monkeypatch: pytest.
     assert out.read_text(encoding="utf-8") == "from-parent"
 
 
+def test_common_helper_config_from_line_stamp_auto_src(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    lib = tmp_path / "lib"
+    src = tmp_path / "line-stamp-auto" / "src"
+    lib.mkdir()
+    src.mkdir(parents=True)
+    out = tmp_path / "sent.txt"
+    (src / "config.py").write_text("smtp_server = 'from-stamp'\n", encoding="utf-8")
+    (lib / "email_sender.py").write_text(
+        "from config import smtp_server\n"
+        "def send_email(subject, body):\n"
+        f"    open(r'{out}', 'w', encoding='utf-8').write(smtp_server)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(lib / "email_sender.py"))
+    send_notification(subject="s", body="b", mail_to="a@b.c")
+    assert out.read_text(encoding="utf-8") == "from-stamp"
+
+
 def test_send_notification_raises_when_not_configured(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("COMMON_NOTIFY_PATH", raising=False)
     monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)

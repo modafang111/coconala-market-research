@@ -104,18 +104,34 @@ def find_common_notify_file() -> Path | None:
     return None
 
 
+def _config_defines_smtp_server(folder: Path) -> bool:
+    cfg = folder / "config.py"
+    if not cfg.is_file():
+        return False
+    try:
+        text = cfg.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    return "smtp_server" in text
+
+
 def _dirs_for_helper_imports(helper_path: Path) -> list[str]:
     helper_dir = helper_path.resolve().parent
+    dev_root = helper_dir.parent
     candidates = [
         helper_dir,
-        helper_dir.parent,
-        Path(r"D:\Dev"),
-        Path(r"D:\Dev\lib"),
+        helper_dir / "src",
+        dev_root / "line-stamp-auto" / "src",
+        dev_root / "line-stamp-auto",
+        Path(r"D:\Dev\line-stamp-auto\src"),
         Path(r"D:\Dev\line-stamp-auto"),
+        helper_dir.parent,
+        Path(r"D:\Dev\lib"),
         Path(r"D:\Dev\common"),
     ]
+    with_smtp: list[Path] = []
     with_config: list[Path] = []
-    without: list[Path] = []
+    helper_only: list[Path] = []
     seen: set[str] = set()
     for folder in candidates:
         try:
@@ -126,11 +142,16 @@ def _dirs_for_helper_imports(helper_path: Path) -> list[str]:
         if key in seen or not resolved.is_dir():
             continue
         seen.add(key)
-        if (resolved / "config.py").is_file():
+        if _config_defines_smtp_server(resolved):
+            with_smtp.append(resolved)
+        elif (resolved / "config.py").is_file():
             with_config.append(resolved)
-        else:
-            without.append(resolved)
-    return [str(p) for p in [*with_config, *without]]
+        elif resolved == helper_dir:
+            helper_only.append(resolved)
+    ordered = [*with_smtp, *with_config, *helper_only]
+    if ordered:
+        logger.info("Helper import dirs: %s", " | ".join(str(p) for p in ordered))
+    return [str(p) for p in ordered]
 
 
 def _load_module(path: Path) -> Any:
