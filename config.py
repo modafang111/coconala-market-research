@@ -126,13 +126,7 @@ class Settings:
     def mail_enabled(self) -> bool:
         from src.notify import can_send_notification
 
-        return can_send_notification(
-            mail_to=self.mail_to,
-            smtp_host=self.smtp_host,
-            mail_from=self.mail_from,
-            smtp_user=self.smtp_user,
-            smtp_password=self.smtp_password,
-        )
+        return can_send_notification()
 
 
 def load_settings() -> Settings:

@@ -1,158 +1,92 @@
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
 from config import Settings
 from src.mailer import build_email_body, send_mail
-from src.notify import MailNotConfiguredError, is_mail_configured, send_notification
+from src.notify import (
+    MailNotConfiguredError,
+    can_send_notification,
+    notify_job,
+    notify_mail,
+    send_notification,
+)
 
 
-def test_is_mail_configured_requires_host_from_to():
-    assert not is_mail_configured(smtp_host="", mail_from="a@b.c", mail_to="a@b.c")
-    assert is_mail_configured(smtp_host="smtp.gmail.com", mail_from="a@b.c", mail_to="a@b.c")
-
-
-def test_is_mail_configured_requires_password_when_user_set():
-    assert not is_mail_configured(
-        smtp_host="smtp.gmail.com",
-        mail_from="a@b.c",
-        mail_to="a@b.c",
-        smtp_user="a@b.c",
-        smtp_password="",
+def test_notify_job_uses_shared_helper():
+    with patch("src.notify.notify_mail.notify_job", return_value=True) as mocked:
+        assert notify_job("start", log_path="x.log") is True
+    mocked.assert_called_once_with(
+        "coconala-market-research",
+        "start",
+        note="",
+        crash="",
+        details=None,
+        log_path="x.log",
+        subject="",
+        counts=None,
     )
-    assert is_mail_configured(
-        smtp_host="smtp.gmail.com",
-        mail_from="a@b.c",
-        mail_to="a@b.c",
-        smtp_user="a@b.c",
-        smtp_password="app-pass",
+
+
+def test_notify_job_accepts_custom_subject():
+    sent: list[tuple[str, str]] = []
+    settings = notify_mail.NotifySettings(
+        to_email="to@example.com",
+        smtp_user="from@example.com",
+        smtp_password="test",
     )
-
-
-def test_send_notification_uses_common_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    out = tmp_path / "sent.txt"
-    helper = tmp_path / "notify.py"
-    helper.write_text(
-        "def send_notification(subject, body, to=None):\n"
-        f"    open(r'{out}', 'w', encoding='utf-8').write(subject + '\\n' + body + '\\n' + (to or ''))\n",
-        encoding="utf-8",
+    result = notify_mail.notify_job(
+        "coconala-market-research",
+        "end",
+        subject="[ココナラ市場調査] テスト",
+        settings=settings,
+        sender=lambda _settings, subject, body: (
+            sent.append((subject, body)) is None,
+            "",
+        ),
     )
-    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(helper))
-    send_notification(subject="hello", body="world", mail_to="a@b.c")
-    text = out.read_text(encoding="utf-8")
-    assert "hello" in text
-    assert "world" in text
-    assert "a@b.c" in text
+    assert result is True
+    assert sent[0][0] == "[ココナラ市場調査] テスト"
 
 
-def test_common_helper_uses_its_own_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    lib = tmp_path / "lib"
-    lib.mkdir()
-    out = tmp_path / "sent.txt"
-    (lib / "config.py").write_text("smtp_server = 'from-lib'\n", encoding="utf-8")
-    (lib / "email_sender.py").write_text(
-        "from config import smtp_server\n"
-        "def send_email(subject, body):\n"
-        f"    open(r'{out}', 'w', encoding='utf-8').write(smtp_server)\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(lib / "email_sender.py"))
-    send_notification(subject="s", body="b", mail_to="a@b.c")
-    assert out.read_text(encoding="utf-8") == "from-lib"
-    import config as project_config
-
-    assert not hasattr(project_config, "smtp_server")
+def test_send_notification_uses_notify_note():
+    with (
+        patch("src.notify.can_send_notification", return_value=True),
+        patch("src.notify.notify_note", return_value=True) as mocked,
+    ):
+        send_notification(subject="hello", body="world")
+    mocked.assert_called_once_with("hello", "world")
 
 
-def test_common_helper_config_in_parent_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    lib = tmp_path / "lib"
-    lib.mkdir()
-    out = tmp_path / "sent.txt"
-    (tmp_path / "config.py").write_text("smtp_server = 'from-parent'\n", encoding="utf-8")
-    (lib / "email_sender.py").write_text(
-        "from config import smtp_server\n"
-        "def send_email(subject, body):\n"
-        f"    open(r'{out}', 'w', encoding='utf-8').write(smtp_server)\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(lib / "email_sender.py"))
-    send_notification(subject="s", body="b", mail_to="a@b.c")
-    assert out.read_text(encoding="utf-8") == "from-parent"
+def test_send_notification_raises_when_not_configured():
+    with patch("src.notify.can_send_notification", return_value=False):
+        with pytest.raises(MailNotConfiguredError):
+            send_notification(subject="s", body="b")
 
 
-def test_common_helper_config_from_line_stamp_auto_src(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    lib = tmp_path / "lib"
-    src = tmp_path / "line-stamp-auto" / "src"
-    lib.mkdir()
-    src.mkdir(parents=True)
-    out = tmp_path / "sent.txt"
-    (src / "config.py").write_text("smtp_server = 'from-stamp'\n", encoding="utf-8")
-    (lib / "email_sender.py").write_text(
-        "from config import smtp_server\n"
-        "def send_email(subject, body):\n"
-        f"    open(r'{out}', 'w', encoding='utf-8').write(smtp_server)\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("COMMON_NOTIFY_PATH", str(lib / "email_sender.py"))
-    send_notification(subject="s", body="b", mail_to="a@b.c")
-    assert out.read_text(encoding="utf-8") == "from-stamp"
+def test_can_send_notification_uses_home_settings():
+    class Ready:
+        def ready(self) -> bool:
+            return True
+
+    with patch("src.notify.notify_mail.home_settings", return_value=Ready()):
+        assert can_send_notification() is True
 
 
-def test_send_notification_raises_when_not_configured(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("COMMON_NOTIFY_PATH", raising=False)
-    monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)
-    monkeypatch.setattr("src.notify.find_common_notify_file", lambda: None)
-    with pytest.raises(MailNotConfiguredError):
-        send_notification(
-            smtp_host="",
-            smtp_port=587,
-            mail_from="a@b.c",
-            mail_to="a@b.c",
-            subject="s",
-            body="b",
-        )
-
-
-def test_send_notification_uses_starttls_login(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("src.notify.find_common_notify_callable", lambda: None)
-    smtp = MagicMock()
-    with patch("src.notify.smtplib.SMTP", return_value=smtp) as ctor:
-        smtp.__enter__.return_value = smtp
-        send_notification(
-            smtp_host="smtp.gmail.com",
-            smtp_port=587,
-            smtp_user="a@b.c",
-            smtp_password="secret",
-            mail_from="a@b.c",
-            mail_to="a@b.c",
-            subject="hello",
-            body="world",
-        )
-    ctor.assert_called_once()
-    smtp.starttls.assert_called_once()
-    smtp.login.assert_called_once_with("a@b.c", "secret")
-    smtp.send_message.assert_called_once()
-
-
-def test_send_mail_skips_when_disabled(tmp_path: Path):
-    settings = Settings(smtp_host="", mail_from="", mail_to="a@b.c")
+def test_send_mail_skips_when_disabled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("src.notify.can_send_notification", lambda **_kwargs: False)
+    settings = Settings(mail_to="a@b.c")
     settings.reports_dir = tmp_path
     assert send_mail(settings, "s", "b") is False
 
 
-def test_send_mail_calls_notify():
-    settings = Settings(
-        smtp_host="smtp.example.com",
-        smtp_port=587,
-        smtp_user="user",
-        smtp_password="pass",
-        mail_from="from@example.com",
-        mail_to="to@example.com",
-    )
+def test_send_mail_calls_notify(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("src.notify.can_send_notification", lambda **_kwargs: True)
+    settings = Settings()
     with patch("src.mailer.send_notification") as mocked:
         assert send_mail(settings, "subj", "body") is True
-        mocked.assert_called_once()
+        mocked.assert_called_once_with(subject="subj", body="body")
 
 
 def test_build_email_body_includes_counts(tmp_path: Path):

@@ -25,7 +25,7 @@
 - 前回からのレビュー増、価格変更、検索順位上昇、新規商品の抽出
 - 売れていそうスコアによる注目商品トップ10
 - CSV / SQLite / HTML レポートの保存
-- SMTP 設定時のメール通知
+- line-stamp-auto と同じ共通通知（開始・結果・障害）
 - Windows タスク スケジューラへの日次登録
 
 ## できないこと
@@ -161,11 +161,7 @@ chmod +x setup.sh
 
 | 変数 | 初期値 | 意味 |
 | --- | --- | --- |
-| `SMTP_HOST` | 空 | 空ならメール送信をスキップ（プレビューファイルは作成） |
-| `SMTP_PORT` | `587` | `465` のときは SMTPS |
-| `SMTP_USER` / `SMTP_PASSWORD` | 空 | 認証が必要な場合のみ |
-| `MAIL_FROM` | 空 | 未設定なら `SMTP_USER` を使う |
-| `MAIL_TO` | `modafang111@gmail.com` | 通知先 |
+| `MAIL_TO` | `modafang111@gmail.com` | プレビュー表示用。実送信の宛先は共通通知側 |
 | `RUN_MODE` | `once` | `once` / `daily` / `sample` |
 | `ALLOW_LIVE_FETCH` | `false` | 公開ページへの HTTP 取得 |
 | `FETCH_PRODUCT_DETAILS` | `false` | 商品詳細の追加取得 |
@@ -175,7 +171,7 @@ chmod +x setup.sh
 | `HTML_BACKEND` | `requests` | JS 必須時のみ `playwright` |
 | `SAVE_RAW_HTML` | `false` | 生 HTML を `data/raw` に保存 |
 
-Gmail を使う場合はアプリパスワードを `SMTP_PASSWORD` に入れ、`SMTP_HOST=smtp.gmail.com`、`SMTP_PORT=587` を設定します。通常のアカウントパスワードは使わないでください。
+通知メールのパスワードは `.env` には書きません。line-stamp-auto と同じく `D:\dev\cloud-agent-sync\notify.local.json` だけを使います。
 
 ## 公開ページから実際に取得する
 
@@ -252,46 +248,24 @@ SQLite テーブル:
 
 ## メール通知設定
 
-実行のたびに本文プレビューを `reports/last_notification_*.txt` に保存します。送信は `src/notify.py` が行います。
+実行のたびに本文プレビューを `reports/last_notification_*.txt` に保存します。
 
-**line-stamp-auto などで使っている共通通知関数があれば、アプリパスワードは不要です。** 同じ関数を探して呼びます。
+通知は line-stamp-auto と同じく `D:\dev\cloud-agent-sync\notify.py` の `notify_job` / `notify_note` に統一しています。
+通知用パスワードは同ディレクトリの `notify.local.json` だけで管理し、このプロジェクトの `.env` には設定しません。
 
-探す場所の例:
+確認:
 
-- `COMMON_NOTIFY_PATH`（.env でフルパス指定）
-- `D:\Dev\lib\email_sender.py`（他ツール共通。line-stamp-auto などからも利用）
-- `D:\Dev\lib\LibSendEmail.py`
-- `D:\Dev\line-stamp-auto` 配下の `notify.py` / `mail.py` / `send_mail.py`
-- `D:\Dev\common\notify.py`
-
-関数名は `send_notification` / `send_mail` / `notify` など。見つからないときだけ SMTP（Gmail アプリパスワード）に落ちます。
-
-手元で関数の場所を確認する:
-
-```powershell
-Get-ChildItem -Path D:\Dev\line-stamp-auto, D:\Dev\common -Recurse -Include notify.py,mail.py,send_mail.py,mail_notify.py -ErrorAction SilentlyContinue |
-  Select-Object -ExpandProperty FullName
+```bat
+send_test_mail.bat
 ```
 
-パスが分かったら `.env` に書きます。
+または:
 
-```
-COMMON_NOTIFY_PATH=D:\Dev\line-stamp-auto\src\notify.py
-MAIL_TO=modafang111@gmail.com
+```bat
+python main.py --send-test-mail
 ```
 
-そのあと `send_test_mail.bat` で確認します。
-
-SMTP 予備（共通関数が無いときだけ）:
-
-```
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=modafang111@gmail.com
-SMTP_PASSWORD=xxxx xxxx xxxx xxxx
-MAIL_FROM=modafang111@gmail.com
-MAIL_TO=modafang111@gmail.com
-```
+共通通知が未設定のときは `D:\dev\cloud-agent-sync\notify.local.example.json` を `notify.local.json` にコピーし、line-stamp-auto と同じ手順でアプリパスワードを書いてください。
 
 通知に含まれる内容:
 
@@ -321,7 +295,7 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |
 | ライブなのに 0 件 | `logs` と `skip_logs`。robots.txt 失敗、HTTP エラー、構造変更の可能性 |
 | CAPTCHA / ブロック | 突破しません。間隔を広げ、回数を減らし、時間を空ける |
-| メールが来ない | line-stamp-auto の通知 py が見つかっていない。PowerShell で `notify.py` の場所を探し、`.env` に `COMMON_NOTIFY_PATH=` で書く。本文は `reports/last_notification_*.txt` |
+| メールが来ない | `D:\dev\cloud-agent-sync\notify.local.json` を確認する（line-stamp-auto と同じ）。本文プレビューは `reports/last_notification_*.txt` |
 | タスクが動かない | 先に `first_run.bat` または `setup.bat` を済ませる。`logs\run_daily_*.log` を見る |
 | 文字化け | CSV は UTF-8 BOM 付き。Excel で開いてください |
 | Playwright エラー | 初期構成では不要。使う場合のみ `pip install playwright` と `playwright install chromium` |

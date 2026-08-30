@@ -1,4 +1,4 @@
-"""Coconala-specific mail body, plus a preview file. Sending uses src.notify."""
+"""Coconala-specific mail body, plus a preview file. Sending uses shared notify."""
 
 from __future__ import annotations
 
@@ -102,23 +102,14 @@ def write_preview(body: str, path: Path) -> Path:
 
 def send_mail(settings: Settings, subject: str, body: str) -> bool:
     if not settings.mail_enabled:
-        logger.info("SMTP is not configured. Skipping mail send.")
+        logger.info("共通通知が未設定です。メール送信をスキップします。")
         return False
     try:
-        send_notification(
-            smtp_host=settings.smtp_host,
-            smtp_port=settings.smtp_port,
-            smtp_user=settings.smtp_user,
-            smtp_password=settings.smtp_password,
-            mail_from=settings.mail_from,
-            mail_to=settings.mail_to,
-            subject=subject,
-            body=body,
-        )
-        logger.info("Sent notification mail to %s", settings.mail_to)
+        send_notification(subject=subject, body=body)
+        logger.info("通知メールを送信しました")
         return True
     except MailNotConfiguredError:
-        logger.info("SMTP is not configured. Skipping mail send.")
+        logger.info("共通通知が未設定です。メール送信をスキップします。")
         return False
     except Exception as exc:  # noqa: BLE001
         logger.error("Mail send failed: %s", exc)

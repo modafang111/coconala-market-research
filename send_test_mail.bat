@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-REM Send one test notification using .env SMTP settings.
+REM Send one test notification via the shared cloud-agent-sync helper.
 cd /d "%~dp0" || exit /b 1
 if not exist ".venv\Scripts\python.exe" (
   echo ERROR: venv not found. Run the first-run installer again.

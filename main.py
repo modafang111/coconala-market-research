@@ -6,6 +6,7 @@ import argparse
 import logging
 import sys
 import time
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -18,6 +19,7 @@ from src.compliance import ComplianceGuard, terms_reminder
 from src.crawler import Crawler
 from src.database import Database
 from src.mailer import build_email_body, send_mail, write_preview
+from src.notify import notify_job
 from src.reporter import export_csv, write_html_report
 from src.utils import now_iso, now_stamp, setup_logging, split_keywords
 
@@ -79,6 +81,7 @@ def apply_args(settings: Settings, args: argparse.Namespace) -> Settings:
 def run_once(settings: Settings) -> int:
     stamp = now_stamp()
     log_path = setup_logging(settings, stamp)
+    notify_job("start", log_path=log_path)
     logger.info("Start run stamp=%s mode=%s live=%s", stamp, settings.run_mode, settings.allow_live_fetch)
     logger.info(terms_reminder())
 
@@ -167,6 +170,7 @@ def run_once(settings: Settings) -> int:
         return 0 if status == "success" else 1
     except Exception as exc:  # noqa: BLE001
         logger.exception("Run failed: %s", exc)
+        notify_job("end", crash=traceback.format_exc(), log_path=log_path)
         db.finish_run(
             run_id,
             status="error",
@@ -209,23 +213,22 @@ def send_test_mail(settings: Settings) -> int:
         "ココナラ市場調査ツール テスト通知\n"
         "\n"
         "このメールは --send-test-mail の確認用です。\n"
-        "本文が届けば、日次実行の通知も同じ SMTP 設定で送れます。\n"
-        f"MAIL_TO={settings.mail_to}\n"
-        f"SMTP_HOST={settings.smtp_host}\n"
+        "本文が届けば、日次実行の通知も line-stamp-auto と同じ共通通知で送れます。\n"
+        f"共通通知: D:\\dev\\cloud-agent-sync\\notify.py\n"
     )
     preview_path = settings.reports_dir / f"last_notification_{stamp}.txt"
     write_preview(body, preview_path)
     if not settings.mail_enabled:
         logger.error(
-            "No common notify helper (line-stamp-auto etc.) and SMTP is empty. "
-            "Set COMMON_NOTIFY_PATH to the notify .py used by line-stamp-auto, "
-            "or fill SMTP_* in .env."
+            "共通通知が使えません。"
+            " D:\\dev\\cloud-agent-sync\\notify.local.json を確認してください。"
+            " line-stamp-auto と同じ設定です。このプロジェクトの .env には SMTP を書きません。"
         )
         logger.info("Preview: %s", preview_path)
         return 1
     sent = send_mail(settings, subject="[ココナラ市場調査] テスト通知", body=body)
     if sent:
-        logger.info("Test mail sent to %s", settings.mail_to)
+        logger.info("テスト通知を送信しました")
         return 0
     logger.error("Test mail was not sent. See the log above.")
     return 1

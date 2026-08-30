@@ -1,19 +1,24 @@
-# Writes Gmail SMTP settings into .env. Does not print or commit the password.
+# Checks the shared notify used by line-stamp-auto. Does not store a password here.
 # ASCII-only for Windows PowerShell 5.1
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot -Parent
 if (-not (Test-Path (Join-Path $Root "main.py"))) {
-    $Root = "D:\Dev\coconala-market-research"
+    $Root = "D:\dev\coconala-market-research"
 }
 $envFile = Join-Path $Root ".env"
 $example = Join-Path $Root ".env.example"
+$sharedDir = "D:\dev\cloud-agent-sync"
+$sharedNotify = Join-Path $sharedDir "notify.py"
+$sharedLocal = Join-Path $sharedDir "notify.local.json"
+$sharedExample = Join-Path $sharedDir "notify.local.example.json"
 
 Write-Host ""
 Write-Host "============================================"
 Write-Host " Coconala market research - mail setup"
 Write-Host "============================================"
-Write-Host "Use a Gmail app password, not the account password."
-Write-Host "https://myaccount.google.com/apppasswords"
+Write-Host "Uses the same notify helper as line-stamp-auto."
+Write-Host "  $sharedNotify"
+Write-Host "Password stays in notify.local.json only."
 Write-Host ""
 
 if (-not (Test-Path $envFile)) {
@@ -24,52 +29,22 @@ if (-not (Test-Path $envFile)) {
     Write-Host "[INFO] created $envFile"
 }
 
-$address = Read-Host "Gmail address [modafang111@gmail.com]"
-if (-not $address) { $address = "modafang111@gmail.com" }
-$secure = Read-Host "Gmail app password (16 letters)" -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-    $password = [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+if (-not (Test-Path $sharedNotify)) {
+    throw "Shared notify.py was not found: $sharedNotify"
 }
-finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-}
-$password = ($password -replace "\s", "")
-if (-not $password) {
-    throw "App password was empty."
-}
+Write-Host "[OK] found $sharedNotify"
 
-function Set-DotEnvValue([string]$Path, [string]$Key, [string]$Value) {
-    $lines = @()
-    if (Test-Path $Path) {
-        $lines = Get-Content -LiteralPath $Path
+if (-not (Test-Path $sharedLocal)) {
+    Write-Host "[WARN] $sharedLocal is missing."
+    if (Test-Path $sharedExample) {
+        Write-Host "Copy $sharedExample to notify.local.json and fill smtp_password."
     }
-    $found = $false
-    $out = foreach ($line in $lines) {
-        if ($line -match ("^" + [regex]::Escape($Key) + "=")) {
-            $found = $true
-            "{0}={1}" -f $Key, $Value
-        }
-        else {
-            $line
-        }
-    }
-    if (-not $found) {
-        $out = @($out) + ("{0}={1}" -f $Key, $Value)
-    }
-    Set-Content -LiteralPath $Path -Value $out -Encoding utf8
+    throw "Shared notify.local.json is not configured."
 }
+Write-Host "[OK] found $sharedLocal"
 
-Set-DotEnvValue $envFile "SMTP_HOST" "smtp.gmail.com"
-Set-DotEnvValue $envFile "SMTP_PORT" "587"
-Set-DotEnvValue $envFile "SMTP_USER" $address
-Set-DotEnvValue $envFile "SMTP_PASSWORD" $password
-Set-DotEnvValue $envFile "MAIL_FROM" $address
-Set-DotEnvValue $envFile "MAIL_TO" $address
-
-Write-Host "[INFO] wrote SMTP settings to $envFile"
-Write-Host "[INFO] password is local-only. Do not commit .env"
 Write-Host ""
-Write-Host "Next: run send_test_mail.bat  (or desktop Coconala_TestMail.bat)"
+Write-Host "This project does not store SMTP settings in .env."
+Write-Host "Next: run send_test_mail.bat"
 Write-Host ""
 Read-Host "Press Enter to close"
