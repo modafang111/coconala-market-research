@@ -259,6 +259,8 @@ SQLite テーブル:
 探す場所の例:
 
 - `COMMON_NOTIFY_PATH`（.env でフルパス指定）
+- `D:\Dev\lib\email_sender.py`（他ツール共通。line-stamp-auto などからも利用）
+- `D:\Dev\lib\LibSendEmail.py`
 - `D:\Dev\line-stamp-auto` 配下の `notify.py` / `mail.py` / `send_mail.py`
 - `D:\Dev\common\notify.py`
 

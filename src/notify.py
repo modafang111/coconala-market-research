@@ -21,11 +21,14 @@ from typing import Any, Callable
 logger = logging.getLogger(__name__)
 
 _COMMON_NAMES = (
+    "send_email",
+    "SendEmail",
     "send_notification",
     "send_notify_mail",
     "send_notify",
     "send_mail",
     "notify",
+    "notify_email",
 )
 
 
@@ -39,12 +42,25 @@ def _common_candidate_files() -> list[Path]:
     if raw:
         paths.append(Path(raw))
     extra_dir = os.getenv("COMMON_NOTIFY_DIR", "").strip().strip('"')
+    explicit = [
+        Path(extra_dir) / "email_sender.py" if extra_dir else None,
+        Path(r"D:\Dev\lib\email_sender.py"),
+        Path(r"D:\Dev\lib\LibSendEmail.py"),
+        Path(r"D:\Dev\cloud-agent-sync\notify.py"),
+        Path(r"D:\Dev\imgstock_auto\src\notifier.py"),
+        Path(r"D:\Dev\line_stamp_analyzer\src\line_stamp_analyzer\utils\mailer.py"),
+    ]
+    for path in explicit:
+        if path is not None:
+            paths.append(path)
     names = (
         "notify.py",
         "mail.py",
         "mail_notify.py",
         "send_mail.py",
         "notification.py",
+        "email_sender.py",
+        "notifier.py",
     )
     roots = [
         Path(extra_dir) if extra_dir else None,
@@ -139,6 +155,10 @@ def _call_common(fn: Callable[..., Any], *, subject: str, body: str, mail_to: st
         kwargs["mail_to"] = mail_to
     if "recipient" in names:
         kwargs["recipient"] = mail_to
+    if "to_addr" in names:
+        kwargs["to_addr"] = mail_to
+    if "to_email" in names:
+        kwargs["to_email"] = mail_to
     if kwargs:
         fn(**kwargs)
         return
