@@ -252,7 +252,26 @@ SQLite テーブル:
 
 ## メール通知設定
 
-SMTP が空のときは送信しません。本文プレビューは毎回 `reports` に保存されます。
+実行のたびに本文プレビューを `reports/last_notification_*.txt` に保存します。SMTP が入っていれば同じ本文をメールします。送信そのものは共通関数 `src/notify.py` の `send_notification()` です。
+
+Gmail を使う場合（推奨）:
+
+1. [アプリパスワード](https://myaccount.google.com/apppasswords) を発行する（通常のログインパスワードは使わない）
+2. `D:\Dev\coconala-market-research\setup_mail.bat` を実行する
+3. `send_test_mail.bat`（またはデスクトップの `Coconala_TestMail.bat`）でテスト送信する
+
+手動で `.env` に書く場合:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=modafang111@gmail.com
+SMTP_PASSWORD=xxxx xxxx xxxx xxxx
+MAIL_FROM=modafang111@gmail.com
+MAIL_TO=modafang111@gmail.com
+```
+
+`SMTP_USER` があるのに `SMTP_PASSWORD` が空なら送りません。2段階認証がオンでないとアプリパスワードは作れません。
 
 通知に含まれる内容:
 
@@ -282,7 +301,7 @@ score = レビュー件数 * 3 + 評価 * 10 + お気に入り数 * 1 + 販売�
 | 商品が 3 件だけ | ライブ取得がオフで、サンプル HTML を読んでいる |
 | ライブなのに 0 件 | `logs` と `skip_logs`。robots.txt 失敗、HTTP エラー、構造変更の可能性 |
 | CAPTCHA / ブロック | 突破しません。間隔を広げ、回数を減らし、時間を空ける |
-| メールが来ない | `SMTP_HOST` などが空、または認証エラー。`reports/last_notification_*.txt` を確認 |
+| メールが来ない | `setup_mail.bat` 未実行、アプリパスワード誤り、または `.env` の `SMTP_HOST` が空。`reports/last_notification_*.txt` で本文は確認できる |
 | タスクが動かない | 先に `first_run.bat` または `setup.bat` を済ませる。`logs\run_daily_*.log` を見る |
 | 文字化け | CSV は UTF-8 BOM 付き。Excel で開いてください |
 | Playwright エラー | 初期構成では不要。使う場合のみ `pip install playwright` と `playwright install chromium` |

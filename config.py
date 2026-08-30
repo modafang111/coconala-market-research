@@ -124,7 +124,11 @@ class Settings:
 
     @property
     def mail_enabled(self) -> bool:
-        return bool(self.smtp_host and self.mail_from and self.mail_to)
+        if not (self.smtp_host and self.mail_from and self.mail_to):
+            return False
+        if self.smtp_user and not self.smtp_password:
+            return False
+        return True
 
 
 def load_settings() -> Settings:

@@ -47,6 +47,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--live", action="store_true", help="公開ページへのHTTP取得を有効化（要確認）")
     parser.add_argument("--no-live", action="store_true", help="ライブ取得をしない")
     parser.add_argument("--fetch-details", action="store_true", help="商品詳細ページも取得")
+    parser.add_argument(
+        "--send-test-mail",
+        action="store_true",
+        help="調査はせず、通知メールのテスト送信だけ行う",
+    )
     return parser.parse_args(argv)
 
 
@@ -196,10 +201,41 @@ def run_daily(settings: Settings) -> int:
         time.sleep(30)
 
 
+def send_test_mail(settings: Settings) -> int:
+    settings.ensure_directories()
+    stamp = now_stamp()
+    setup_logging(settings, stamp)
+    body = (
+        "ココナラ市場調査ツール テスト通知\n"
+        "\n"
+        "このメールは --send-test-mail の確認用です。\n"
+        "本文が届けば、日次実行の通知も同じ SMTP 設定で送れます。\n"
+        f"MAIL_TO={settings.mail_to}\n"
+        f"SMTP_HOST={settings.smtp_host}\n"
+    )
+    preview_path = settings.reports_dir / f"last_notification_{stamp}.txt"
+    write_preview(body, preview_path)
+    if not settings.mail_enabled:
+        logger.error(
+            "SMTP is not configured. Run scripts/setup_mail.ps1 or fill .env "
+            "(SMTP_HOST, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, MAIL_TO)."
+        )
+        logger.info("Preview: %s", preview_path)
+        return 1
+    sent = send_mail(settings, subject="[ココナラ市場調査] テスト通知", body=body)
+    if sent:
+        logger.info("Test mail sent to %s", settings.mail_to)
+        return 0
+    logger.error("Test mail was not sent. See the log above.")
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     args = parse_args(argv)
     settings = apply_args(load_settings(), args)
+    if args.send_test_mail:
+        return send_test_mail(settings)
     if settings.run_mode == "daily":
         return run_daily(settings)
     return run_once(settings)
