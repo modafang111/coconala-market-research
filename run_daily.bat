@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 REM Daily runner. Default schedule: 02:00 (outside business hours).
-REM Install folder: C:\Dev\coconala-market-research
+REM Install folder: D:\Dev\coconala-market-research
 
 cd /d "%~dp0" || exit /b 1
 

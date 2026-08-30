@@ -2,12 +2,14 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$TargetDir = "C:\Dev\coconala-market-research"
+$TargetDir = "D:\Dev\coconala-market-research"
+$PreviousDir = "C:\Dev\coconala-market-research"
 $RepoUrl = "https://github.com/modafang111/coconala-market-research.git"
-$BranchFallback = "cursor/coconala-market-research-mvp-8bd2"
+$BranchFallback = "cursor/install-path-d-drive-775c"
 $ZipUrls = @(
-    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip",
-    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip"
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/install-path-d-drive-775c.zip",
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip",
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip"
 )
 
 function Write-Info([string]$Message) {
@@ -54,7 +56,24 @@ function Get-Source {
         Write-Info "Using existing program at $TargetDir"
         return
     }
-    New-Item -ItemType Directory -Force -Path "C:\Dev" | Out-Null
+    if (-not (Test-Path "D:\")) {
+        throw "D: drive was not found. This installer expects D:\Dev\coconala-market-research."
+    }
+    if ((Test-Path (Join-Path $PreviousDir "main.py")) -and -not (Test-Path $TargetDir)) {
+        Write-Info "Moving previous install from $PreviousDir to $TargetDir"
+        New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
+        Move-Item -Path $PreviousDir -Destination $TargetDir
+        if (Test-Path (Join-Path $TargetDir ".git")) {
+            Write-Info "Updating moved install to $BranchFallback"
+            Push-Location $TargetDir
+            git fetch origin
+            git checkout $BranchFallback
+            git pull origin $BranchFallback
+            Pop-Location
+        }
+        return
+    }
+    New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
 
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ($git) {
