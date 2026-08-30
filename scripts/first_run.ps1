@@ -61,7 +61,9 @@ function Grant-CurrentUserModify([string]$Path) {
     if (-not (Test-Path $Path)) { return }
     try {
         $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        & icacls.exe $Path /grant "${user}:(OI)(CI)M" /T /C /Q | Out-Null
+        Write-Info "Granting modify permission on $Path"
+        & icacls.exe $Path /grant "${user}:(OI)(CI)M" /C /Q | Out-Null
+        cmd.exe /c "exit 0"
     }
     catch {
         Write-Warn "Could not adjust folder permissions on $Path"
@@ -72,8 +74,8 @@ function Copy-InstallTree([string]$From, [string]$To) {
     New-Item -ItemType Directory -Force -Path $To | Out-Null
     Grant-CurrentUserModify (Split-Path $To -Parent)
     Grant-CurrentUserModify $To
-    Write-Info "Copying files with robocopy (cross-drive Move-Item is blocked on this PC)"
-    & robocopy.exe $From $To /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+    Write-Info "Copying program files (skipping .venv). This should take under a minute."
+    & robocopy.exe $From $To /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD .venv __pycache__
     $copyCode = $LASTEXITCODE
     cmd.exe /c "exit 0"
     if ($copyCode -ge 8) {
@@ -141,6 +143,7 @@ function Get-Source {
     }
     if (Test-Path (Join-Path $TargetDir "main.py")) {
         Write-Warn "Found $TargetDir but src is missing. Repairing the install."
+        Write-Info "Will copy source files only. .venv is kept."
     }
     if (-not (Test-Path "D:\")) {
         throw "D: drive was not found. This installer expects D:\Dev\coconala-market-research."
