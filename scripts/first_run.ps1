@@ -51,6 +51,73 @@ function Invoke-Python($Py, [string[]]$PyArgs) {
     }
 }
 
+function Test-IsElevated {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($id)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Grant-CurrentUserModify([string]$Path) {
+    if (-not (Test-Path $Path)) { return }
+    try {
+        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        & icacls.exe $Path /grant "${user}:(OI)(CI)M" /T /C /Q | Out-Null
+    }
+    catch {
+        Write-Warn "Could not adjust folder permissions on $Path"
+    }
+}
+
+function Copy-InstallTree([string]$From, [string]$To) {
+    New-Item -ItemType Directory -Force -Path $To | Out-Null
+    Grant-CurrentUserModify (Split-Path $To -Parent)
+    Grant-CurrentUserModify $To
+    Write-Info "Copying files with robocopy (cross-drive Move-Item is blocked on this PC)"
+    & robocopy.exe $From $To /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+    $copyCode = $LASTEXITCODE
+    cmd.exe /c "exit 0"
+    if ($copyCode -ge 8) {
+        throw "Copy from $From to $To failed (robocopy exit $copyCode). Open a normal PowerShell, not Administrator, and retry."
+    }
+    if (-not (Test-Path (Join-Path $To "main.py"))) {
+        throw "Copy finished but main.py is missing in $To"
+    }
+}
+
+function Remove-OldInstall([string]$From) {
+    try {
+        cmd.exe /c "rmdir /s /q `"$From`"" | Out-Null
+    }
+    catch {
+    }
+    cmd.exe /c "exit 0"
+    if (Test-Path $From) {
+        Write-Warn "Copied to D:\Dev but could not delete $From"
+        Write-Warn "Delete that old folder later in Explorer if you want."
+    }
+    else {
+        Write-Info "Removed old folder $From"
+    }
+}
+
+function Update-GitCheckout {
+    if (-not (Test-Path (Join-Path $TargetDir ".git"))) { return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
+    Write-Info "Updating install to $BranchFallback"
+    Push-Location $TargetDir
+    try {
+        git fetch origin
+        git checkout $BranchFallback
+        git pull origin $BranchFallback
+    }
+    catch {
+        Write-Warn "git update failed: $($_.Exception.Message)"
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 function Get-Source {
     if (Test-Path (Join-Path $TargetDir "main.py")) {
         Write-Info "Using existing program at $TargetDir"
@@ -59,21 +126,19 @@ function Get-Source {
     if (-not (Test-Path "D:\")) {
         throw "D: drive was not found. This installer expects D:\Dev\coconala-market-research."
     }
-    if ((Test-Path (Join-Path $PreviousDir "main.py")) -and -not (Test-Path $TargetDir)) {
-        Write-Info "Moving previous install from $PreviousDir to $TargetDir"
-        New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
-        Move-Item -Path $PreviousDir -Destination $TargetDir
-        if (Test-Path (Join-Path $TargetDir ".git")) {
-            Write-Info "Updating moved install to $BranchFallback"
-            Push-Location $TargetDir
-            git fetch origin
-            git checkout $BranchFallback
-            git pull origin $BranchFallback
-            Pop-Location
-        }
-        return
+    if (Test-IsElevated) {
+        Write-Warn "This window is running as Administrator. A normal PowerShell is enough."
     }
     New-Item -ItemType Directory -Force -Path "D:\Dev" | Out-Null
+    Grant-CurrentUserModify "D:\Dev"
+
+    if ((Test-Path (Join-Path $PreviousDir "main.py")) -and -not (Test-Path (Join-Path $TargetDir "main.py"))) {
+        Write-Info "Copying previous install from $PreviousDir to $TargetDir"
+        Copy-InstallTree $PreviousDir $TargetDir
+        Remove-OldInstall $PreviousDir
+        Update-GitCheckout
+        return
+    }
 
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ($git) {
@@ -151,6 +216,7 @@ function New-DesktopHelpers {
         }
     }
     $files = @{
+        "Coconala_Run.bat"      = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\run.bat`"`r`n"
         "Coconala_Live.bat"     = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\live_run.bat`"`r`n"
         "Coconala_Reports.bat"  = "@echo off`r`nexplorer `"$TargetDir\reports`"`r`n"
         "Coconala_CSV.bat"      = "@echo off`r`nexplorer `"$TargetDir\data\processed`"`r`n"
