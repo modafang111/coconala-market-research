@@ -15,7 +15,7 @@
 
 キーワードごとに公開検索結果（必要なら公開商品ページ）を読み、SQLite と CSV に履歴保存し、HTML レポートとメール要約を出します。同一 URL は同一商品として扱い、取得日時ごとの差分を比較できます。
 
-初期キーワードは WordPress、ホームページ制作、SEO、集客、マーケティング、AI活用、ChatGPT、副業、資料作成、文章作成、ライティング、LP制作、Canva、自動化、Python です。
+初期キーワードは WordPress のみです（[検索ページ](https://coconala.com/search?keyword=wordpress)）。`.env` の `KEYWORDS` で増やせます。
 
 ## できること
 
@@ -162,6 +162,7 @@ chmod +x setup.sh
 | 変数 | 初期値 | 意味 |
 | --- | --- | --- |
 | `MAIL_TO` | `modafang111@gmail.com` | プレビュー表示用。実送信の宛先は共通通知側 |
+| `KEYWORDS` | `wordpress` | カンマ区切り。検索URLは `/search?keyword=` |
 | `RUN_MODE` | `once` | `once` / `daily` / `sample` |
 | `ALLOW_LIVE_FETCH` | `false` | 公開ページへの HTTP 取得 |
 | `FETCH_PRODUCT_DETAILS` | `false` | 商品詳細の追加取得 |

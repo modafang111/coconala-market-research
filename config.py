@@ -10,23 +10,7 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
-DEFAULT_KEYWORDS: tuple[str, ...] = (
-    "WordPress",
-    "ホームページ制作",
-    "SEO",
-    "集客",
-    "マーケティング",
-    "AI活用",
-    "ChatGPT",
-    "副業",
-    "資料作成",
-    "文章作成",
-    "ライティング",
-    "LP制作",
-    "Canva",
-    "自動化",
-    "Python",
-)
+DEFAULT_KEYWORDS: tuple[str, ...] = ("wordpress",)
 
 MIN_REQUEST_INTERVAL_SECONDS = 5.0
 DEFAULT_MAIL_TO = "modafang111@gmail.com"
@@ -50,6 +34,20 @@ def _as_int(value: str | None, default: int) -> int:
         return int(value.strip())
     except ValueError:
         return default
+
+
+def _split_keywords(raw: str | None) -> list[str]:
+    if not raw or not raw.strip():
+        return []
+    seen: set[str] = set()
+    result: list[str] = []
+    for part in raw.replace("、", ",").split(","):
+        keyword = part.strip()
+        if not keyword or keyword in seen:
+            continue
+        seen.add(keyword)
+        result.append(keyword)
+    return result
 
 
 def _as_float(value: str | None, default: float) -> float:
@@ -155,7 +153,7 @@ def load_settings() -> Settings:
             "(local market research; +https://github.com/modafang111/coconala-market-research)",
         ).strip(),
         save_raw_html=_as_bool(os.getenv("SAVE_RAW_HTML"), False),
-        keywords=list(DEFAULT_KEYWORDS),
+        keywords=_split_keywords(os.getenv("KEYWORDS")) or list(DEFAULT_KEYWORDS),
     )
     settings.validate()
     return settings
