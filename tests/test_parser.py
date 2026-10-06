@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from config import DEFAULT_KEYWORDS
+from src.crawler import build_search_url
 from src.parser import ParsedItem, parse_product_page, parse_search_results
 from src.utils import parse_int
 
@@ -69,3 +71,8 @@ def test_parse_broken_html_returns_empty_not_raise():
     assert items == []
     product = parse_product_page("<html></html>", page_url="https://coconala.com/services/1")
     assert isinstance(product, ParsedItem)
+
+
+def test_default_keyword_is_wordpress_only():
+    assert DEFAULT_KEYWORDS == ("wordpress",)
+    assert build_search_url("wordpress", 1) == "https://coconala.com/search?keyword=wordpress"

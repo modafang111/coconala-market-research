@@ -1,15 +1,13 @@
-"""SMTP notification. Missing credentials skip send; a preview file is always written."""
+"""Coconala-specific mail body, plus a preview file. Sending uses shared notify."""
 
 from __future__ import annotations
 
 import logging
-import smtplib
-import ssl
-from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
 from config import Settings
+from src.notify import MailNotConfiguredError, send_notification
 from src.utils import now_iso
 
 logger = logging.getLogger(__name__)
@@ -104,35 +102,15 @@ def write_preview(body: str, path: Path) -> Path:
 
 def send_mail(settings: Settings, subject: str, body: str) -> bool:
     if not settings.mail_enabled:
-        logger.info("SMTP is not configured. Skipping mail send.")
+        logger.info("共通通知が未設定です。メール送信をスキップします。")
         return False
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = settings.mail_from
-    message["To"] = settings.mail_to
-    message.set_content(body)
     try:
-        if settings.smtp_port == 465:
-            context = ssl.create_default_context()
-            with smtplib.SMTP_SSL(
-                settings.smtp_host, settings.smtp_port, context=context, timeout=30
-            ) as smtp:
-                if settings.smtp_user:
-                    smtp.login(settings.smtp_user, settings.smtp_password)
-                smtp.send_message(message)
-        else:
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
-                smtp.ehlo()
-                try:
-                    smtp.starttls(context=ssl.create_default_context())
-                    smtp.ehlo()
-                except smtplib.SMTPException:
-                    logger.info("STARTTLS was not available; sending without TLS.")
-                if settings.smtp_user:
-                    smtp.login(settings.smtp_user, settings.smtp_password)
-                smtp.send_message(message)
-        logger.info("Sent notification mail to %s", settings.mail_to)
+        send_notification(subject=subject, body=body)
+        logger.info("通知メールを送信しました")
         return True
+    except MailNotConfiguredError:
+        logger.info("共通通知が未設定です。メール送信をスキップします。")
+        return False
     except Exception as exc:  # noqa: BLE001
         logger.error("Mail send failed: %s", exc)
         return False

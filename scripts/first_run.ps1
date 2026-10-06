@@ -5,8 +5,9 @@ $ProgressPreference = "SilentlyContinue"
 $TargetDir = "D:\Dev\coconala-market-research"
 $PreviousDir = "C:\Dev\coconala-market-research"
 $RepoUrl = "https://github.com/modafang111/coconala-market-research.git"
-$BranchFallback = "cursor/install-path-d-drive-775c"
+$BranchFallback = "cursor/notification-mail-775c"
 $ZipUrls = @(
+    "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/notification-mail-775c.zip",
     "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/install-path-d-drive-775c.zip",
     "https://github.com/modafang111/coconala-market-research/archive/refs/heads/cursor/coconala-market-research-mvp-8bd2.zip",
     "https://github.com/modafang111/coconala-market-research/archive/refs/heads/main.zip"
@@ -248,6 +249,8 @@ function New-DesktopHelpers {
     $files = @{
         "Coconala_Run.bat"      = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\run.bat`"`r`n"
         "Coconala_Live.bat"     = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\live_run.bat`"`r`n"
+        "Coconala_TestMail.bat" = "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\send_test_mail.bat`"`r`n"
+        "Coconala_SetupMail.bat"= "@echo off`r`ncd /d `"$TargetDir`"`r`ncall `"$TargetDir\setup_mail.bat`"`r`n"
         "Coconala_Reports.bat"  = "@echo off`r`nexplorer `"$TargetDir\reports`"`r`n"
         "Coconala_CSV.bat"      = "@echo off`r`nexplorer `"$TargetDir\data\processed`"`r`n"
         "Coconala_Settings.bat" = "@echo off`r`nif exist `"$TargetDir\.env`" notepad `"$TargetDir\.env`" & exit /b 0`r`nnotepad `"$TargetDir\.env.example`"`r`n"
@@ -332,6 +335,8 @@ Write-Host " HTML:    $TargetDir\reports"
 Write-Host " Desktop helpers:"
 Write-Host "   Coconala_Run.bat"
 Write-Host "   Coconala_Live.bat"
+Write-Host "   Coconala_TestMail.bat"
+Write-Host "   Coconala_SetupMail.bat"
 Write-Host "   Coconala_Reports.bat"
 Write-Host "   Coconala_CSV.bat"
 Write-Host "   Coconala_Settings.bat"

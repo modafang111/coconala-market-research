@@ -33,7 +33,7 @@ if errorlevel 1 (
 
 if not exist ".env" (
   copy ".env.example" ".env" >nul
-  echo [INFO] .env を作成しました。メール送信する場合は SMTP 設定を書いてください。
+  echo [INFO] .env を作成しました。通知メールは line-stamp-auto と同じ共通通知を使います。
 )
 
 echo.

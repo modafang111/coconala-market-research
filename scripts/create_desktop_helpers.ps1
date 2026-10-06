@@ -24,6 +24,16 @@ $files = @{
 cd /d "$target"
 call "$target\live_run.bat"
 "@
+    "Coconala_TestMail.bat" = @"
+@echo off
+cd /d "$target"
+call "$target\send_test_mail.bat"
+"@
+    "Coconala_SetupMail.bat" = @"
+@echo off
+cd /d "$target"
+call "$target\setup_mail.bat"
+"@
     "Coconala_Run.bat" = @"
 @echo off
 cd /d "$target"
